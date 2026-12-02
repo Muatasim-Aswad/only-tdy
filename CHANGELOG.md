@@ -20,7 +20,7 @@ Notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.
 - Task editing shows Backlog → Today → Done below the title, with a selected-state chip and keyboard navigation aligned to the form values.
 - Task cards open from their body while the completion and selection column stays separate.
 - Arabic copy uses natural phrasing, and translated messages live in focused catalogs with direct typed access.
-- Settings group general and planning preferences; navigation and task actions provide clearer labels and feedback.
+- Settings group general and planning preferences into compact rows with inline help; navigation and task actions provide clearer labels and feedback.
 - Guided lessons distinguish commands, keyboard keys, and interface names, with visible spotlight outlines and arrows in both themes.
 
 ### Security

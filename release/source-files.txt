@@ -162,6 +162,7 @@ src/features/tasks/components/RecurrenceFields.tsx
 src/features/tasks/components/SearchField.test.tsx
 src/features/tasks/components/SearchField.tsx
 src/features/tasks/components/SelectionButton.tsx
+src/features/tasks/components/SettingsSwitch.tsx
 src/features/tasks/components/SuggestionList.tsx
 src/features/tasks/components/TaskDetailScreen.test.tsx
 src/features/tasks/components/TaskDetailScreen.tsx
