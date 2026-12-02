@@ -514,6 +514,67 @@ describe('Tududi API', () => {
   });
 
   it.each([
+    ['leaves it alone', undefined, {}],
+    [
+      'sets it',
+      '2026-11-03T08:30:00.000Z',
+      { reminder_at: '2026-11-03T08:30:00.000Z' },
+    ],
+    ['clears it', '', { reminder_at: null }],
+  ] as const)(
+    'keeps the due date and time independent when a reminder edit %s',
+    async (_action, reminderAt, expected) => {
+      const current = {
+        ...rawTaskDetail,
+        due_date: '2026-10-01',
+        due_time: '14:30',
+        reminder_at: '2026-11-02T08:30:00.000Z',
+      };
+      let patch: unknown;
+      server.use(
+        http.get('/api/csrf-token', () =>
+          HttpResponse.json({ csrfToken: 'token' }),
+        ),
+        http.get('/api/task/:uid', () => HttpResponse.json(current)),
+        http.patch('/api/task/:uid', async ({ request }) => {
+          patch = await request.json();
+          return HttpResponse.json({ ...current, ...expected });
+        }),
+      );
+      const api = createTududiApi(resolvedFetch);
+      const before = await api.fetchTask('task-today');
+      expect(before.reminderAt).toBe(current.reminder_at);
+
+      const saved = await api.updateTask(
+        before.uid,
+        {
+          title: before.title,
+          note: before.note,
+          status: before.status,
+          priority: before.priority,
+          projectUid: before.projectUid,
+          dueDate: before.dueDate,
+          deferUntil: before.deferUntil,
+          tags: before.tags,
+          ...(reminderAt === undefined ? {} : { reminderAt }),
+        },
+        before.dueDate,
+        before.status,
+      );
+      expect(patch).not.toHaveProperty('due_date');
+      expect(patch).not.toHaveProperty('due_time');
+      if (reminderAt === undefined) {
+        expect(patch).not.toHaveProperty('reminder_at');
+      } else {
+        expect(patch).toHaveProperty('reminder_at', reminderAt || null);
+      }
+      expect(saved.reminderAt).toBe(
+        reminderAt === '' ? undefined : (reminderAt ?? current.reminder_at),
+      );
+    },
+  );
+
+  it.each([
     ['saving unrelated details', '14:30', '2026-10-01', '14:30'],
     ['changing the due date', '14:30', '2026-11-03', '14:30'],
     ['clearing the due date', '14:30', '', null],

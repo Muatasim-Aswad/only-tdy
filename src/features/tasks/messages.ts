@@ -2,6 +2,55 @@ import { i18n } from '../../shared/i18n.ts';
 import type { TOptions } from 'i18next';
 
 export const english = {
+  'notifications.heading': 'Notifications',
+  'notifications.device': 'This device',
+  'notifications.device.loading': 'Checking notifications…',
+  'notifications.device.on': 'Notifications are on.',
+  'notifications.device.off': 'Notifications are off.',
+  'notifications.device.blocked':
+    'Allow notifications in your browser settings.',
+  'notifications.device.install':
+    'Add only-tdy to your Home Screen, then open it from there to turn on notifications.',
+  'notifications.device.unavailable':
+    'Notifications are unavailable in this browser.',
+  'notifications.deviceFailed':
+    'Couldn’t change notifications on this device. Try again.',
+  'notifications.turnOn': 'Turn on',
+  'notifications.turnOff': 'Turn off',
+  'notifications.notNow': 'Not now',
+  'notifications.alertTypes': 'Alert types',
+  'notifications.aboutAlertTypes': 'About alert types',
+  'notifications.alertTypesHelp':
+    'These choices apply across your devices. Use “This device” to turn alerts on or off here.',
+  'notifications.channel.taskReminders': 'Task reminders',
+  'notifications.channel.dueTasks': 'Due soon',
+  'notifications.channel.overdueTasks': 'Overdue',
+  'notifications.channelsFailed': 'Couldn’t load your alert choices.',
+  'notifications.channelSaveFailed':
+    'Couldn’t save your alert choice. Try again.',
+  'notifications.remindMe': 'Remind me',
+  'notifications.dateTimePlaceholder': 'dd-mm-yyyy hh:mm',
+  'notifications.clearReminder': 'Clear reminder',
+  'notifications.reminderInvalid': 'Choose a valid reminder date and time.',
+  'notifications.reminderInPast': 'Choose a reminder time in the future.',
+  'notifications.reminderSavedOffer':
+    'Reminder saved. Turn on notifications to get an alert on this device.',
+  'notifications.reminderSavedBlocked':
+    'Reminder saved. Allow notifications in your browser settings to get an alert here.',
+  'notifications.reminderSavedInstall':
+    'Reminder saved. Add only-tdy to your Home Screen to get alerts.',
+  'notifications.reminderSavedUnavailable':
+    'Reminder saved. Notifications are unavailable on this device.',
+  'notifications.enableFailed':
+    'Reminder saved. Couldn’t turn on notifications. Try again.',
+  'taskView.backToToday': 'Back to Today',
+  'taskView.backToTask': 'Back to the task',
+  'taskView.edit': 'Edit',
+  'taskView.markDone': 'Mark done',
+  'taskView.inProgress': 'In progress',
+  'taskView.waiting': 'Waiting',
+  'taskView.repeats': 'Repeats',
+  'taskView.repeatEnds': 'Repeats until',
   'input.promptPlaceholder': '.....',
   'taskEditor.emptyPlaceholder': '....',
   'taskDetailScreen.tourExample': 'Tour example · changes stay in this example',
@@ -10,15 +59,16 @@ export const english = {
     'Couldn’t save this repeating task. Try again.',
   'repeatingPage.message': 'Couldn’t load projects. Try again.',
   'settingsPage.tips': 'Tips as you go',
+  'settingsPage.completionSound': 'Completion sound',
+  'settingsPage.aboutTipsLabel': 'About Tips as you go',
   'settingsPage.tipsHelp':
     'Explain unfamiliar controls when they become useful.',
-  'settingsPage.tipsOn': 'On',
-  'settingsPage.tipsOff': 'Off',
   'settingsPage.automaticallyMovesDueAndOverdueTasks':
     'Automatically moves due and overdue tasks when the task lists refresh. Due-date rules still apply when adding or saving tasks.',
   'settingsPage.hiddenTasksRemainAvailableInAll':
     'Hidden tasks remain available in All. A task’s Hide until date takes precedence. This setting does not move tasks to Today.',
   'settingsPage.backLabel': 'Back',
+  'settingsPage.title': 'Settings',
   'settingsPage.notSaved': 'Not saved',
   'settingsPage.saved': 'Saved',
   'settingsPage.saving': 'Saving…',
@@ -40,6 +90,7 @@ export const english = {
   'settingsPage.aboutDatedTasksInBacklogLabel': 'About dated tasks in Backlog',
   'settingsPage.daysBeforeDueLabel': 'Days before due',
   'settingsPage.always': 'Always',
+  'settingsPage.dayBeforeDueText': 'day before due',
   'settingsPage.daysBeforeDueText': 'days before due',
   'settingsPage.nDaysBeforeDue': 'N days before due',
   'settingsPage.onTheDueDate': 'On the due date',
@@ -422,6 +473,52 @@ export const english = {
     'Every {{count, number}} months on {{week}} {{weekday}} after completion',
 } as const;
 export const arabic: Readonly<Record<keyof typeof english, string>> = {
+  'notifications.heading': 'الإشعارات',
+  'notifications.device': 'هذا الجهاز',
+  'notifications.device.loading': 'جارٍ التحقق من الإشعارات…',
+  'notifications.device.on': 'الإشعارات مفعّلة.',
+  'notifications.device.off': 'الإشعارات متوقفة.',
+  'notifications.device.blocked': 'اسمح بالإشعارات في إعدادات المتصفح.',
+  'notifications.device.install':
+    'أضف only-tdy إلى الشاشة الرئيسية، ثم افتحه من هناك لتفعيل الإشعارات.',
+  'notifications.device.unavailable': 'الإشعارات غير متاحة في هذا المتصفح.',
+  'notifications.deviceFailed':
+    'تعذّر تغيير الإشعارات على هذا الجهاز. حاول مرة أخرى.',
+  'notifications.turnOn': 'تفعيل',
+  'notifications.turnOff': 'إيقاف',
+  'notifications.notNow': 'ليس الآن',
+  'notifications.alertTypes': 'أنواع التنبيهات',
+  'notifications.aboutAlertTypes': 'حول أنواع التنبيهات',
+  'notifications.alertTypesHelp':
+    'تسري هذه الخيارات على أجهزتك كلها. استخدم «هذا الجهاز» لتفعيل التنبيهات أو إيقافها هنا.',
+  'notifications.channel.taskReminders': 'تذكيرات المهام',
+  'notifications.channel.dueTasks': 'اقترب موعد الاستحقاق',
+  'notifications.channel.overdueTasks': 'مهام متأخرة',
+  'notifications.channelsFailed': 'تعذّر تحميل خيارات التنبيهات.',
+  'notifications.channelSaveFailed': 'تعذّر حفظ خيار التنبيه. حاول مرة أخرى.',
+  'notifications.remindMe': 'ذكّرني',
+  'notifications.dateTimePlaceholder': 'يوم-شهر-سنة ساعة:دقيقة',
+  'notifications.clearReminder': 'إزالة التذكير',
+  'notifications.reminderInvalid': 'اختر تاريخًا ووقتًا صالحين للتذكير.',
+  'notifications.reminderInPast': 'اختر وقتًا للتذكير في المستقبل.',
+  'notifications.reminderSavedOffer':
+    'تم حفظ التذكير. فعّل الإشعارات لتلقي تنبيه على هذا الجهاز.',
+  'notifications.reminderSavedBlocked':
+    'تم حفظ التذكير. اسمح بالإشعارات في إعدادات المتصفح لتلقي تنبيه هنا.',
+  'notifications.reminderSavedInstall':
+    'تم حفظ التذكير. أضف only-tdy إلى الشاشة الرئيسية لتلقي التنبيهات.',
+  'notifications.reminderSavedUnavailable':
+    'تم حفظ التذكير. الإشعارات غير متاحة على هذا الجهاز.',
+  'notifications.enableFailed':
+    'تم حفظ التذكير. تعذّر تفعيل الإشعارات. حاول مرة أخرى.',
+  'taskView.backToToday': 'الرجوع إلى اليوم',
+  'taskView.backToTask': 'العودة إلى المهمة',
+  'taskView.edit': 'تعديل',
+  'taskView.markDone': 'إكمال المهمة',
+  'taskView.inProgress': 'قيد التنفيذ',
+  'taskView.waiting': 'قيد الانتظار',
+  'taskView.repeats': 'التكرار',
+  'taskView.repeatEnds': 'يتكرر حتى',
   'input.promptPlaceholder': '.....',
   'taskEditor.emptyPlaceholder': '....',
   'taskDetailScreen.tourExample': 'مهمة للتجربة · تعديلاتك تخصّ هذا المثال فقط',
@@ -430,14 +527,15 @@ export const arabic: Readonly<Record<keyof typeof english, string>> = {
     'تعذّر حفظ المهمة المتكرّرة. حاول مجددًا.',
   'repeatingPage.message': 'تعذّر تحميل المشاريع. حاول مجددًا.',
   'settingsPage.tips': 'إرشادات أثناء الاستخدام',
+  'settingsPage.completionSound': 'صوت عند إكمال المهمة',
+  'settingsPage.aboutTipsLabel': 'حول الإرشادات أثناء الاستخدام',
   'settingsPage.tipsHelp': 'تعرّف على الأدوات والاختصارات عندما تحتاج إليها.',
-  'settingsPage.tipsOn': 'مفعّلة',
-  'settingsPage.tipsOff': 'غير مفعّلة',
   'settingsPage.automaticallyMovesDueAndOverdueTasks':
     'عند تحديث القوائم، ينقل المهام التي حلّ موعدها أو تأخّرت إلى قائمة «اليوم». وحتى مع اختيار النقل اليدوي، قد تُنقل المهمة تلقائيًا عند إضافتها أو حفظها بحسب تاريخ استحقاقها.',
   'settingsPage.hiddenTasksRemainAvailableInAll':
     'يمكنك دائمًا العثور على المهام المخفية في «كل المهام». إذا حدّدت للمهمة تاريخًا في «إخفاء حتى»، فلن تظهر في قائمة الانتظار قبل ذلك التاريخ. هذا الإعداد لا ينقل المهام إلى قائمة «اليوم».',
   'settingsPage.backLabel': 'رجوع',
+  'settingsPage.title': 'الإعدادات',
   'settingsPage.notSaved': 'لم تُحفظ',
   'settingsPage.saved': 'تم الحفظ',
   'settingsPage.saving': 'جارٍ الحفظ…',
@@ -461,6 +559,7 @@ export const arabic: Readonly<Record<keyof typeof english, string>> = {
     'متى تظهر المهام ذات الموعد في قائمة الانتظار؟',
   'settingsPage.daysBeforeDueLabel': 'عدد الأيام قبل موعد الاستحقاق',
   'settingsPage.always': 'دائمًا',
+  'settingsPage.dayBeforeDueText': 'يوم قبل موعدها',
   'settingsPage.daysBeforeDueText': 'أيام قبل موعدها',
   'settingsPage.nDaysBeforeDue': 'قبل موعدها بعدة أيام',
   'settingsPage.onTheDueDate': 'في موعدها',

@@ -11,6 +11,8 @@ import {
 import { HelpTip } from '../../shared/HelpTip.tsx';
 import { Select } from '../../shared/Select.tsx';
 import { BackLink } from './components/BackLink.tsx';
+import { NotificationSettings } from './components/NotificationSettings.tsx';
+import { SettingsSwitch } from './components/SettingsSwitch.tsx';
 import { DEFAULT_PREFERENCES, type Preferences } from './preferences/model.ts';
 import {
   preferencesStore,
@@ -40,7 +42,7 @@ export function SettingsPage() {
 
   return (
     <PageShell>
-      <header className="focus-head flex items-center justify-between gap-4 mb-2">
+      <header className="focus-head flex items-center justify-between gap-4">
         <BackLink
           label={t('settingsPage.backLabel')}
           href={backHref}
@@ -49,7 +51,7 @@ export function SettingsPage() {
           }}
         />
         <span
-          className="focus-head__action flex items-center justify-end min-w-0 -me-2 focus-settings__save-state me-0 text-muted text-meta"
+          className="focus-settings__save-state text-end text-meta text-muted"
           role="status"
         >
           {settings.datedBacklog === 'before' && daysError
@@ -63,6 +65,7 @@ export function SettingsPage() {
                   : t('settingsPage.notSynced')}
         </span>
       </header>
+      <h1 className="mt-2 text-product">{t('settingsPage.title')}</h1>
       {status === 'local' || status === 'unavailable' || !cached ? (
         <div className="focus-settings__sync-error [&_p]:m-0 [&_button]:min-h-11 [&_button]:text-accent [&_button]:cursor-pointer [&_button:focus-visible]:text-accent hover:[&_button]:text-accent text-muted text-meta">
           <p>{syncMessage(status, cached)}</p>
@@ -80,113 +83,97 @@ export function SettingsPage() {
         </div>
       ) : null}
       <section
-        className="focus-settings__section mt-7"
+        className="focus-settings__section mt-7 text-task"
         aria-labelledby="settings-general-heading"
       >
-        <h2 id="settings-general-heading" className="text-section mb-2">
+        <h2 id="settings-general-heading" className="mb-1.5 font-semibold">
           {t('settingsPage.generalLabel')}
         </h2>
-        <div className="focus-settings__field py-3 flex items-center gap-3">
-          <label
-            htmlFor="settings-language"
-            className="flex items-center min-h-11 text-muted text-meta"
-          >
-            {commonT('language.label')}
-          </label>
-          <Select
-            className="max-w-fit"
-            controlClassName="min-h-11"
-            id="settings-language"
-            value={settings.locale ?? appLocale()}
-            disabled={disabled}
-            onChange={(value) => {
-              update({ locale: value as Locale });
-            }}
-          >
-            <option value="en" lang="en">
-              English
-            </option>
-            <option value="ar" lang="ar">
-              العربية
-            </option>
-          </Select>
-        </div>
-        <div className="focus-settings__field min-w-0 m-0 py-3 px-0 border-t border-line flex items-center gap-3">
-          <label
-            htmlFor="settings-theme"
-            className="flex items-center min-h-11 text-muted text-meta"
-          >
-            {t('settingsPage.theme')}
-          </label>
-          <Select
-            className="max-w-fit"
-            controlClassName="min-h-11"
-            id="settings-theme"
-            value={settings.theme}
-            disabled={disabled}
-            onChange={(value) => {
-              update({ theme: value as Preferences['theme'] });
-            }}
-          >
-            <option value="system">{t('settingsPage.system')}</option>
-            <option value="light">{t('settingsPage.light')}</option>
-            <option value="dark">{t('settingsPage.dark')}</option>
-          </Select>
-        </div>
-        <div className="focus-settings__field py-4 border-t border-line">
-          <div className="flex items-center justify-between gap-5">
-            <div>
-              <p id="settings-tips-label" className="text-action">
-                {t('settingsPage.tips')}
-              </p>
-              <p id="settings-tips-help" className="text-meta text-muted mt-1">
-                {t('settingsPage.tipsHelp')}
-              </p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="text-meta text-muted" aria-hidden="true">
-                {t(
-                  settings.guidanceTips
-                    ? 'settingsPage.tipsOn'
-                    : 'settingsPage.tipsOff',
-                )}
-              </span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={settings.guidanceTips}
-                aria-labelledby="settings-tips-label"
-                aria-describedby="settings-tips-help"
+        <div className="divide-y divide-line">
+          <div className="focus-settings__row">
+            <label htmlFor="settings-language">
+              {commonT('language.label')}
+            </label>
+            <div className="focus-settings__value">
+              <Select
+                controlClassName="min-h-11"
+                id="settings-language"
+                value={settings.locale ?? appLocale()}
                 disabled={disabled}
-                className="inline-flex items-center justify-center min-h-11 min-w-11 cursor-pointer rounded-[6px] enabled:hover:opacity-85 focus-visible:[outline:2px_solid_var(--accent)] focus-visible:[outline-offset:3px] enabled:active:opacity-70 disabled:opacity-50 disabled:cursor-default"
-                onClick={() => {
-                  update({ guidanceTips: !settings.guidanceTips });
+                onChange={(value) => {
+                  update({ locale: value as Locale });
                 }}
               >
-                <span
-                  aria-hidden="true"
-                  className={`flex items-center w-11 h-6 p-[3px] border rounded-full ${settings.guidanceTips ? 'justify-end bg-accent border-accent' : 'justify-start bg-selection border-line'}`}
-                >
-                  <span
-                    className={`block size-4 rounded-full ${settings.guidanceTips ? 'bg-canvas' : 'bg-muted'}`}
-                  />
-                </span>
-              </button>
+                <option value="en" lang="en">
+                  English
+                </option>
+                <option value="ar" lang="ar">
+                  العربية
+                </option>
+              </Select>
             </div>
+          </div>
+          <div className="focus-settings__row">
+            <label htmlFor="settings-theme">{t('settingsPage.theme')}</label>
+            <div className="focus-settings__value">
+              <Select
+                controlClassName="min-h-11"
+                id="settings-theme"
+                value={settings.theme}
+                disabled={disabled}
+                onChange={(value) => {
+                  update({ theme: value as Preferences['theme'] });
+                }}
+              >
+                <option value="system">{t('settingsPage.system')}</option>
+                <option value="light">{t('settingsPage.light')}</option>
+                <option value="dark">{t('settingsPage.dark')}</option>
+              </Select>
+            </div>
+          </div>
+          <div className="focus-settings__row">
+            <div className="focus-settings__label">
+              <label htmlFor="settings-tips">{t('settingsPage.tips')}</label>
+              <HelpTip
+                label={t('settingsPage.aboutTipsLabel')}
+                text={t('settingsPage.tipsHelp')}
+              />
+            </div>
+            <SettingsSwitch
+              id="settings-tips"
+              checked={settings.guidanceTips}
+              disabled={disabled}
+              onChange={(guidanceTips) => {
+                update({ guidanceTips });
+              }}
+            />
+          </div>
+          <div className="focus-settings__row">
+            <label htmlFor="settings-completion-sound">
+              {t('settingsPage.completionSound')}
+            </label>
+            <SettingsSwitch
+              id="settings-completion-sound"
+              checked={settings.completionSound}
+              disabled={disabled}
+              onChange={(completionSound) => {
+                update({ completionSound });
+              }}
+            />
           </div>
         </div>
       </section>
       <section
-        className="focus-settings__section mt-7"
+        className="focus-settings__section mt-7 text-task"
         aria-labelledby="settings-planning-heading"
       >
-        <h2 id="settings-planning-heading" className="text-section mb-2">
+        <h2 id="settings-planning-heading" className="mb-1.5 font-semibold">
           {t('settingsPage.planningLabel')}
         </h2>
-        <div className="focus-settings__field min-w-0 m-0 py-3 px-0 border-0">
-          <div className="focus-settings__field--stack flex flex-col items-stretch gap-1 sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-x-6">
-            <div className="focus-settings__label relative flex items-center gap-1 min-h-11 text-muted">
-              <label htmlFor="settings-promotion" className="text-meta">
+        <div className="divide-y divide-line">
+          <div className="focus-settings__row focus-settings__row--stack">
+            <div className="focus-settings__label">
+              <label htmlFor="settings-promotion">
                 {t('settingsPage.moveDueTasksToToday')}
               </label>
               <HelpTip
@@ -194,26 +181,25 @@ export function SettingsPage() {
                 text={PROMOTION_HELP}
               />
             </div>
-            <Select
-              className="flex-auto"
-              controlClassName="flex-auto min-h-11"
-              id="settings-promotion"
-              value={settings.autoDuePromotion ? 'auto' : 'manual'}
-              disabled={disabled}
-              description={PROMOTION_HELP}
-              onChange={(value) => {
-                update({ autoDuePromotion: value === 'auto' });
-              }}
-            >
-              <option value="auto">{t('settingsPage.automatically')}</option>
-              <option value="manual">{t('settingsPage.manually')}</option>
-            </Select>
+            <div className="focus-settings__value">
+              <Select
+                controlClassName="min-h-11"
+                id="settings-promotion"
+                value={settings.autoDuePromotion ? 'auto' : 'manual'}
+                disabled={disabled}
+                description={PROMOTION_HELP}
+                onChange={(value) => {
+                  update({ autoDuePromotion: value === 'auto' });
+                }}
+              >
+                <option value="auto">{t('settingsPage.automatically')}</option>
+                <option value="manual">{t('settingsPage.manually')}</option>
+              </Select>
+            </div>
           </div>
-        </div>
-        <div className="focus-settings__field min-w-0 m-0 py-3 px-0 border-0 border-t border-line">
-          <div className="focus-settings__field--stack flex flex-col items-stretch gap-1 sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-x-6">
-            <div className="focus-settings__label relative flex items-center gap-1 min-h-11 text-muted">
-              <label htmlFor="settings-dated" className="text-meta">
+          <div className="focus-settings__row focus-settings__row--stack">
+            <div className="focus-settings__label">
+              <label htmlFor="settings-dated">
                 {t('settingsPage.showDatedTasksInBacklog')}
               </label>
               <HelpTip
@@ -221,11 +207,11 @@ export function SettingsPage() {
                 text={BACKLOG_HELP}
               />
             </div>
-            <div className="focus-settings__dated-control flex items-center gap-3">
+            <div className="focus-settings__value">
               {settings.datedBacklog === 'before' ? (
                 <input
                   id="settings-days"
-                  className="focus-settings__number focus-visible:border-accent flex-none min-h-11 p-2 border border-line rounded-fill bg-surface text-ink tabular-nums [appearance:textfield] text-task"
+                  className="focus-settings__number h-9 flex-none rounded-fill border border-line bg-surface px-1 text-center text-task tabular-nums [appearance:textfield] focus-visible:border-accent"
                   type="number"
                   min="1"
                   max="365000"
@@ -235,7 +221,7 @@ export function SettingsPage() {
                   disabled={disabled}
                   value={days}
                   style={{
-                    width: `calc(${String(Math.max(1, days.length))}ch + 18px)`,
+                    width: `calc(${String(Math.max(3, days.length))}ch + 14px)`,
                   }}
                   aria-invalid={daysError || undefined}
                   aria-describedby={
@@ -254,8 +240,7 @@ export function SettingsPage() {
                 />
               ) : null}
               <Select
-                className="flex-auto"
-                controlClassName="flex-auto min-h-11"
+                controlClassName="min-h-11"
                 id="settings-dated"
                 value={settings.datedBacklog}
                 disabled={disabled}
@@ -269,27 +254,32 @@ export function SettingsPage() {
                 <option value="always">{t('settingsPage.always')}</option>
                 <option value="before">
                   {settings.datedBacklog === 'before'
-                    ? t('settingsPage.daysBeforeDueText')
+                    ? t(
+                        Number(days) === 1
+                          ? 'settingsPage.dayBeforeDueText'
+                          : 'settingsPage.daysBeforeDueText',
+                      )
                     : t('settingsPage.nDaysBeforeDue')}
                 </option>
                 <option value="due">{t('settingsPage.onTheDueDate')}</option>
               </Select>
             </div>
-            {settings.datedBacklog === 'before' && daysError ? (
-              <p
-                id="settings-days-error"
-                className="focus-settings__days-error mt-1 me-0 mb-0 ms-0 text-priority-high text-meta sm:col-start-2"
-              >
-                {t('settingsPage.enterAWholeNumberFrom1')}
-              </p>
-            ) : null}
           </div>
         </div>
+        {settings.datedBacklog === 'before' && daysError ? (
+          <p
+            id="settings-days-error"
+            className="text-end text-meta text-priority-high"
+          >
+            {t('settingsPage.enterAWholeNumberFrom1')}
+          </p>
+        ) : null}
       </section>
-      <div className="focus-settings__reset [&_button]:min-h-11 [&_button]:text-priority-high [&_button]:cursor-pointer [&_button]:transition-[color] [&_button]:duration-120 [&_button]:ease-focus [&_button:focus-visible]:underline [&_button:focus-visible]:underline-offset-[3px] hover:[&_button]:underline hover:[&_button]:underline-offset-[3px] [&_button:disabled]:cursor-default [&_button:disabled]:opacity-50 mt-7">
+      {account && <NotificationSettings key={account} account={account} />}
+      <div className="focus-settings__reset mt-5 pb-8">
         <button
           type="button"
-          className="text-action"
+          className="min-h-11 cursor-pointer text-meta text-priority-high underline-offset-[3px] hover:underline focus-visible:underline disabled:cursor-default disabled:opacity-50"
           disabled={disabled}
           onClick={() => {
             setDaysDraft({

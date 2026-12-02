@@ -14,6 +14,10 @@ import {
 } from '@tanstack/react-query';
 import { PageShell } from '../../shared/PageShell.tsx';
 import { changeSession, subscribeSessionExpiry } from '../../infra/session.ts';
+import {
+  clearOtherAccountPush,
+  disablePushDevice,
+} from '../../infra/web-push.ts';
 import { currentAccount, passwordAuthEnabled, signOut } from './api.ts';
 import { AuthSession } from './session.ts';
 import { LoginScreen } from './LoginScreen.tsx';
@@ -38,6 +42,7 @@ export function AuthBoundary({ children }: { readonly children: ReactNode }) {
       operation.current += 1;
       changeSession();
       const previous = accountRef.current;
+      void clearOtherAccountPush(uid).catch(() => undefined);
       if (previous?.uid === uid) {
         void previous.client.invalidateQueries();
       } else {
@@ -111,6 +116,8 @@ export function AuthBoundary({ children }: { readonly children: ReactNode }) {
 
   const logout = useCallback(async () => {
     // Keep the account visible if the server could not end its session.
+    const uid = accountRef.current?.uid;
+    if (uid) await disablePushDevice(uid).catch(() => undefined);
     await signOut();
     operation.current += 1;
     changeSession();

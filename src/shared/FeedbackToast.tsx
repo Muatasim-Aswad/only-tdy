@@ -9,6 +9,7 @@ export interface FeedbackToastProps {
   readonly tone?: 'neutral' | 'error';
   readonly className?: string;
   readonly action?: ReactNode;
+  readonly dismissText?: string | undefined;
   readonly onDismiss?: (() => void) | undefined;
   readonly duration?: number;
 }
@@ -32,6 +33,7 @@ function ToastContent({
   message,
   tone = 'neutral',
   action,
+  dismissText,
   onDismiss,
   duration = 5000,
 }: FeedbackToastProps) {
@@ -82,25 +84,33 @@ function ToastContent({
       {action}
       <button
         type="button"
-        className="focus-toast__icon inline-flex items-center justify-center flex-none w-11 h-11 text-muted rounded-[6px] focus-visible:text-accent focus-visible:bg-selection hover:text-accent hover:bg-selection"
-        aria-label={t('feedbackToast.ToastContent.dismissNotificationLabel')}
-        title={t('feedbackToast.ToastContent.dismissLabel')}
+        className={classNames(
+          'focus-toast__icon inline-flex h-11 flex-none items-center justify-center rounded-[6px] text-muted focus-visible:bg-selection focus-visible:text-accent hover:bg-selection hover:text-accent',
+          dismissText ? 'px-2 text-meta' : 'w-11',
+        )}
+        aria-label={
+          dismissText ??
+          t('feedbackToast.ToastContent.dismissNotificationLabel')
+        }
+        title={dismissText ?? t('feedbackToast.ToastContent.dismissLabel')}
         onClick={() => {
           setDismissed(true);
           onDismiss?.();
         }}
       >
-        <svg
-          viewBox="0 0 24 24"
-          width="18"
-          height="18"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          aria-hidden="true"
-        >
-          <path d="m6 6 12 12M18 6 6 18" />
-        </svg>
+        {dismissText ?? (
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            aria-hidden="true"
+          >
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
+        )}
       </button>
     </div>
   );

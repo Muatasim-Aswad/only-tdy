@@ -18,6 +18,7 @@ import { subscribeDuePromotion } from './due-promotion.ts';
 import { TaskSessionContext } from './task-session.ts';
 import { preferencesStore } from './preferences/store.ts';
 import { usePreferences } from './preferences/usePreferences.ts';
+import { TaskNotifications } from './notifications.tsx';
 
 export function TaskProvider({ children }: { readonly children: ReactNode }) {
   const account = useAuthSession()?.uid;
@@ -77,7 +78,13 @@ export function TaskProvider({ children }: { readonly children: ReactNode }) {
       <DateTimezoneContext value={timezone.data ?? DEFAULT_TIMEZONE}>
         {preferences.status !== 'loading' ? (
           <>
-            {children}
+            {account ? (
+              <TaskNotifications key={account} account={account}>
+                {children}
+              </TaskNotifications>
+            ) : (
+              children
+            )}
             <Suspense fallback={null}>
               <Guidance key={preferences.account ?? 'anonymous'} />
             </Suspense>

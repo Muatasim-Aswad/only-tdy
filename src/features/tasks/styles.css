@@ -45,6 +45,40 @@
     margin: 0;
     appearance: none;
   }
+  .focus-settings__row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-block-size: 49px;
+  }
+  .focus-settings__label {
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+    min-inline-size: 0;
+  }
+  .focus-settings__value {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-inline-size: 0;
+    gap: 0.5rem;
+  }
+  .focus-settings__value .focus-select__control {
+    field-sizing: content;
+    justify-content: flex-end;
+    text-align-last: end;
+  }
+  @media (max-width: 430px) {
+    .focus-settings__row--stack {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      padding-block-start: 0.25rem;
+    }
+  }
   .focus-complete__box {
     position: relative;
     width: 20px;

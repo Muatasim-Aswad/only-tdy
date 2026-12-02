@@ -14,6 +14,8 @@ image: chrisvel/tududi:1.9.4@sha256:dd930f0fb48988e03e199b1c22016dcd95dad9eade07
 
 Keep Tududi's environment, volumes and proxy settings. only-tdy's Compose file serves just the frontend. Back up Tududi before upgrading, then run the smoke checks below. The pin verifies an API baseline, not your database upgrade or HTTPS deployment.
 
+Before enabling Web Push, validate your deployment against a Tududi version with its push endpoint fix, such as [1.15.1](https://github.com/chrisvel/tududi/releases/tag/v1.15.1). Tududi needs outbound access to the browser's push service.
+
 ## Published image
 
 With Docker Compose, download and run the matching published image; no clone or build tools are needed:

@@ -15,6 +15,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useRef,
   useState,
   useMemo,
   type KeyboardEvent,
@@ -38,6 +39,8 @@ import {
   validateHideDate,
   currentDate,
   displayDate,
+  reminderInputValue,
+  reminderInstant,
 } from '../domain/task-dates.ts';
 import { RecurrenceFields } from './RecurrenceFields.tsx';
 import { formatTagList, parseTagList } from '../domain/tag-list.ts';
@@ -74,6 +77,7 @@ interface Fields {
   readonly projectUid: string;
   readonly dueDate: string;
   readonly deferUntil: string;
+  readonly reminder?: string;
   /** Comma separated, exactly as typed, until the moment it is saved. */
   readonly tags: string;
 }
@@ -226,7 +230,13 @@ export function TaskEditor({
     }),
     [fields, baseline.recurrence],
   );
-  const dirty = !sameEdit(edit, toEdit(toFields(baseline)));
+  const baselineReminder = useMemo(
+    () => reminderInputValue(baseline.reminderAt, timezone),
+    [baseline.reminderAt, timezone],
+  );
+  const reminder = fields.reminder ?? baselineReminder;
+  const reminderChanged = reminder !== baselineReminder;
+  const dirty = reminderChanged || !sameEdit(edit, toEdit(toFields(baseline)));
   const busy = saving || deleting || skipping || completing;
 
   useEffect(() => {
@@ -332,6 +342,12 @@ export function TaskEditor({
     );
     try {
       validateHideDate(resolved.dueDate, resolved.deferUntil);
+      if (reminderChanged) {
+        resolved = {
+          ...resolved,
+          reminderAt: reminderInstant(reminder, timezone),
+        };
+      }
     } catch (error) {
       setLocalError(taskErrorMessage(error, t('copy.saveFailed')));
       return;
@@ -355,6 +371,8 @@ export function TaskEditor({
     edit,
     onSave,
     fields.title,
+    reminder,
+    reminderChanged,
     baseline,
     projects,
     timezone,
@@ -757,6 +775,21 @@ export function TaskEditor({
               />
             </Field>
 
+            {!preview && !creating ? (
+              <Field id="task-reminder" label={t('notifications.remindMe')}>
+                <DateValue
+                  id="task-reminder"
+                  type="datetime-local"
+                  value={reminder}
+                  placeholder={t('notifications.dateTimePlaceholder')}
+                  clearLabel={t('notifications.clearReminder')}
+                  onChange={(value) => {
+                    update('reminder', value);
+                  }}
+                />
+              </Field>
+            ) : null}
+
             {fields.status === 'not_started' && !fields.recurrence ? (
               <Field id="task-defer" label={t('taskEditor.hideUntilLabel')}>
                 <DateValue
@@ -890,10 +923,11 @@ function Field({ id, label, compact = false, children }: FieldProps) {
 
 interface DateValueProps {
   readonly id: string;
-  readonly type: 'date';
+  readonly type: 'date' | 'datetime-local';
   readonly value: string;
   /** What the page says while the field is empty, in place of the platform's. */
   readonly placeholder: string;
+  readonly clearLabel?: string;
   readonly onChange: (value: string) => void;
 }
 
@@ -909,14 +943,28 @@ interface DateValueProps {
  * field is focused, where the platform's own segments are what is being typed
  * into, and the moment there is a date to read instead.
  */
-function DateValue({ id, type, value, placeholder, onChange }: DateValueProps) {
+function DateValue({
+  id,
+  type,
+  value,
+  placeholder,
+  clearLabel,
+  onChange,
+}: DateValueProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
   const empty = value === '';
-  return (
+  const picker = (
     <span
-      className="focus-date [&_>_*]:[grid-area:1_/_1] [&_>_*]:min-w-0 grid [grid-template-columns:minmax(0,_1fr)] items-center w-max max-w-full min-[360px]:flex-auto min-[360px]:w-auto"
+      className={classNames(
+        'focus-date [&_>_*]:[grid-area:1_/_1] [&_>_*]:min-w-0 grid [grid-template-columns:minmax(0,_1fr)] items-center',
+        clearLabel
+          ? 'min-w-0 grow basis-46'
+          : 'w-max max-w-full min-[360px]:flex-auto min-[360px]:w-auto',
+      )}
       data-empty={empty ? '' : undefined}
     >
       <input
+        ref={inputRef}
         id={id}
         className="focus-detail__value placeholder:text-muted placeholder:opacity-55 placeholder:font-placeholder min-w-0 max-w-full border-0 p-0 bg-transparent resize-none min-[360px]:flex-auto focus-detail__value--date w-full text-task"
         type={type}
@@ -927,13 +975,47 @@ function DateValue({ id, type, value, placeholder, onChange }: DateValueProps) {
       />
       {empty ? (
         <span
-          className="focus-date__prompt [.focus-date[data-empty]:focus-within_&]:opacity-0 pointer-events-none whitespace-nowrap overflow-hidden text-ellipsis text-muted text-task"
+          className={classNames(
+            'focus-date__prompt [.focus-date[data-empty]:focus-within_&]:opacity-0 pointer-events-none whitespace-nowrap overflow-hidden text-ellipsis text-muted text-task',
+            clearLabel && 'pe-7 rtl:pe-0 rtl:ps-7',
+          )}
           aria-hidden="true"
         >
           {placeholder}
         </span>
       ) : null}
     </span>
+  );
+  if (!clearLabel) return picker;
+
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-x-2 min-[360px]:flex-auto min-[360px]:max-[389px]:gap-x-0">
+      {picker}
+      {!empty && (
+        <button
+          type="button"
+          className="ms-auto flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-fill text-muted hover:bg-selection hover:text-accent focus-visible:bg-selection focus-visible:text-accent min-[360px]:max-[389px]:w-7"
+          aria-label={clearLabel}
+          title={clearLabel}
+          onClick={() => {
+            onChange('');
+            inputRef.current?.focus();
+          }}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            aria-hidden="true"
+          >
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
+        </button>
+      )}
+    </div>
   );
 }
 

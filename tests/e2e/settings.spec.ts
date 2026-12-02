@@ -15,6 +15,7 @@ const DEFAULTS = {
   editorLayout: 'full',
   guidance: GUIDANCE_COMPLETE,
   guidanceTips: true,
+  completionSound: false,
   locale: 'en',
 };
 
@@ -47,7 +48,7 @@ test('uses the form picker for Theme and supports choosing with the pointer', as
   await page.getByRole('option', { name: 'Dark', exact: true }).click();
   await expect(theme).toHaveValue('dark');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page.getByRole('status')).toHaveText('Saved');
+  await expect(page.locator('header').getByRole('status')).toHaveText('Saved');
   await page.reload();
   await expect(theme).toHaveValue('dark');
 });
@@ -62,7 +63,7 @@ test('keeps explanations behind keyboard-accessible help and status in the heade
   ).toBeVisible();
   await expect(
     page.getByRole('heading', { name: 'Settings', exact: true }),
-  ).toHaveCount(0);
+  ).toBeVisible();
   await expect(page.getByText('Your preferences, across devices.')).toHaveCount(
     0,
   );
@@ -103,7 +104,7 @@ test('keeps explanations behind keyboard-accessible help and status in the heade
   expect(
     await reset.evaluate((node) => getComputedStyle(node).textDecorationLine),
   ).toBe('underline');
-  const status = await page.getByRole('status').boundingBox();
+  const status = await page.locator('header').getByRole('status').boundingBox();
   const back = await page
     .getByRole('link', { name: 'Back', exact: true })
     .boundingBox();
@@ -180,7 +181,7 @@ test('filters dated Backlog rows and counts while keeping All and explicit hide 
   await expect(
     page.getByRole('spinbutton', { name: 'Days before due' }),
   ).toHaveValue('1');
-  await expect(page.getByRole('status')).toHaveText('Saved');
+  await expect(page.locator('header').getByRole('status')).toHaveText('Saved');
   await page.goto('/only-tdy/backlog');
   await expect(
     page.getByRole('link', { name: 'Due tomorrow', exact: true }),
@@ -209,7 +210,7 @@ test('filters dated Backlog rows and counts while keeping All and explicit hide 
   await page
     .getByRole('combobox', { name: 'Show dated tasks in Backlog', exact: true })
     .selectOption('due');
-  await expect(page.getByRole('status')).toHaveText('Saved');
+  await expect(page.locator('header').getByRole('status')).toHaveText('Saved');
   await page.goto('/only-tdy/backlog');
   await expect(
     page.getByRole('link', { name: 'Due today', exact: true }),
@@ -252,7 +253,9 @@ test('recovers a missing server namespace and retries only pending local changes
   await page
     .getByRole('combobox', { name: 'Show dated tasks in Backlog', exact: true })
     .selectOption('before');
-  await expect(page.getByRole('status')).toHaveText('Not synced');
+  await expect(page.locator('header').getByRole('status')).toHaveText(
+    'Not synced',
+  );
   await page.reload();
   await expect(
     page.getByRole('combobox', {
@@ -260,14 +263,16 @@ test('recovers a missing server namespace and retries only pending local changes
       exact: true,
     }),
   ).toHaveValue('before');
-  await expect(page.getByRole('status')).toHaveText('Not synced');
+  await expect(page.locator('header').getByRole('status')).toHaveText(
+    'Not synced',
+  );
   uiSettings = {
     ...uiSettings,
     onlyTdy: { ...DEFAULTS, theme: 'dark', daysBeforeDue: 5 },
   };
   failWrites = false;
   await page.getByRole('button', { name: 'Retry sync' }).click();
-  await expect(page.getByRole('status')).toHaveText('Saved');
+  await expect(page.locator('header').getByRole('status')).toHaveText('Saved');
   await expect(
     page.getByRole('combobox', { name: 'Theme', exact: true }),
   ).toHaveValue('dark');
@@ -277,7 +282,7 @@ test('recovers a missing server namespace and retries only pending local changes
   expect(uiSettings.project).toEqual({ details: { showMetrics: false } });
   delete uiSettings.onlyTdy;
   await page.reload();
-  await expect(page.getByRole('status')).toHaveText('Saved');
+  await expect(page.locator('header').getByRole('status')).toHaveText('Saved');
   expect(uiSettings.onlyTdy).toEqual({
     ...DEFAULTS,
     theme: 'dark',
@@ -285,7 +290,7 @@ test('recovers a missing server namespace and retries only pending local changes
     daysBeforeDue: 5,
   });
   await page.getByRole('button', { name: 'Reset settings' }).click();
-  await expect(page.getByRole('status')).toHaveText('Saved');
+  await expect(page.locator('header').getByRole('status')).toHaveText('Saved');
   expect(uiSettings.onlyTdy).toEqual(DEFAULTS);
 });
 
@@ -320,7 +325,7 @@ test('fits the unlabelled day count before its dropdown and grows with the digit
     exact: true,
   });
   await dated.selectOption('before');
-  await expect(dated.locator('option:checked')).toHaveText('days before due');
+  await expect(dated.locator('option:checked')).toHaveText('day before due');
   const days = page.getByRole('spinbutton', { name: 'Days before due' });
   await expect(days).toHaveValue('1');
   await expect(page.getByText('Days before due', { exact: true })).toHaveCount(
@@ -334,11 +339,17 @@ test('fits the unlabelled day count before its dropdown and grows with the digit
     throw new Error('The days input and dropdown must be visible.');
   expect(multiple.width).toBeGreaterThan(single.width);
   expect(multiple.x + multiple.width).toBeLessThan(dropdown.x);
-  expect(Math.abs(multiple.y - dropdown.y)).toBeLessThan(2);
+  expect(
+    Math.abs(
+      multiple.y + multiple.height / 2 - dropdown.y - dropdown.height / 2,
+    ),
+  ).toBeLessThan(2);
   expect(dropdown.x + dropdown.width).toBeLessThanOrEqual(320);
-  await expect(page.getByRole('status')).toHaveText('Saved');
+  await expect(page.locator('header').getByRole('status')).toHaveText('Saved');
   await days.fill('0');
-  await expect(page.getByRole('status')).toHaveText('Not saved');
+  await expect(page.locator('header').getByRole('status')).toHaveText(
+    'Not saved',
+  );
   await expect(days).toHaveAttribute('aria-invalid', 'true');
 });
 
@@ -353,11 +364,106 @@ test('enables contextual tips by default and saves the Settings switch', async (
   await expect(tips).toHaveAttribute('aria-checked', 'true');
   await tips.click();
   await expect(tips).toHaveAttribute('aria-checked', 'false');
-  await expect(page.getByRole('status')).toHaveText('Saved');
+  await expect(page.locator('header').getByRole('status')).toHaveText('Saved');
   await page.reload();
   await expect(tips).toHaveAttribute('aria-checked', 'false');
   await tips.click();
-  await expect(page.getByRole('status')).toHaveText('Saved');
+  await expect(page.locator('header').getByRole('status')).toHaveText('Saved');
   await page.reload();
   await expect(tips).toHaveAttribute('aria-checked', 'true');
+});
+
+test('enrolls and removes this device without resetting account alert choices', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    let subscribed = false;
+    const subscription = {
+      endpoint: 'https://push.example.test/device',
+      options: { applicationServerKey: new Uint8Array([1, 2, 3]).buffer },
+      toJSON: () => ({ endpoint: 'https://push.example.test/device' }),
+      unsubscribe: () => {
+        subscribed = false;
+        return Promise.resolve(true);
+      },
+    };
+    Object.defineProperty(Notification, 'permission', {
+      get: () => 'granted',
+    });
+    Object.defineProperty(navigator.serviceWorker, 'getRegistration', {
+      value: () =>
+        Promise.resolve({
+          scope: new URL('/only-tdy/', location.origin).href,
+          active: {},
+          pushManager: {
+            getSubscription: () =>
+              Promise.resolve(subscribed ? subscription : null),
+            subscribe: () => {
+              subscribed = true;
+              return Promise.resolve(subscription);
+            },
+          },
+          getNotifications: () => Promise.resolve([]),
+        }),
+    });
+  });
+  await page.route('**/api/push/config', (route) =>
+    route.fulfill({ json: { publicKey: 'AQID', enabled: true } }),
+  );
+  const deviceWrites: { method: string; body: unknown }[] = [];
+  await page.route('**/api/push/subscriptions', async (route) => {
+    deviceWrites.push({
+      method: route.request().method(),
+      body: route.request().postDataJSON() as unknown,
+    });
+    await route.fulfill({ json: {} });
+  });
+  let channels = {
+    dueTasks: { inApp: true, telegram: true, push: false },
+    taskReminders: { inApp: false, telegram: false, push: false },
+  };
+  await page.route('**/api/profile', async (route) => {
+    if (route.request().method() === 'PATCH') {
+      const { notification_preferences } = route.request().postDataJSON() as {
+        notification_preferences?: typeof channels;
+      };
+      if (notification_preferences !== undefined)
+        channels = notification_preferences;
+    }
+    await route.fulfill({
+      json: {
+        uid: 'user-e2e',
+        timezone: 'Europe/Amsterdam',
+        ui_settings: { onlyTdy: DEFAULTS },
+        notification_preferences: channels,
+      },
+    });
+  });
+
+  await page.goto('/only-tdy/settings');
+  const on = page.getByRole('button', { name: 'Turn on', exact: true });
+  const off = page.getByRole('button', { name: 'Turn off', exact: true });
+  const reminders = page.getByRole('switch', { name: 'Task reminders' });
+  await expect(on).toBeVisible();
+  await expect(reminders).toHaveAttribute('aria-checked', 'false');
+  expect(deviceWrites).toHaveLength(0);
+  await on.click();
+  await expect(off).toBeVisible();
+  await expect(reminders).toHaveAttribute('aria-checked', 'false');
+  await reminders.click();
+  await expect(reminders).toHaveAttribute('aria-checked', 'true');
+  expect(channels).toEqual({
+    dueTasks: { inApp: true, telegram: true, push: false },
+    taskReminders: { inApp: true, telegram: false, push: true },
+  });
+  await off.click();
+  await expect(on).toBeVisible();
+  await expect(reminders).toHaveAttribute('aria-checked', 'true');
+  expect(deviceWrites).toEqual([
+    { method: 'POST', body: { endpoint: 'https://push.example.test/device' } },
+    {
+      method: 'DELETE',
+      body: { endpoint: 'https://push.example.test/device' },
+    },
+  ]);
 });

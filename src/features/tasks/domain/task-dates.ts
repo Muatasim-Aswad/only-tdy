@@ -78,7 +78,11 @@ export function dateAtMidnight(date: string, timezone: string): string | null {
   const target = Date.parse(`${date}T00:00:00Z`);
   if (!Number.isFinite(target))
     throw new PublicError(t('taskDates.dateAtMidnight.chooseAValidDate'));
-  const formatter = new Intl.DateTimeFormat('en-GB', {
+  return localInstant(target, timezone).date.toISOString();
+}
+
+function localDateTimeParts(timezone: string) {
+  return new Intl.DateTimeFormat('en-GB', {
     timeZone: timezone,
     year: 'numeric',
     month: '2-digit',
@@ -88,6 +92,10 @@ export function dateAtMidnight(date: string, timezone: string): string | null {
     second: '2-digit',
     hourCycle: 'h23',
   });
+}
+
+function localInstant(target: number, timezone: string) {
+  const formatter = localDateTimeParts(timezone);
   let instant = target;
   for (let attempt = 0; attempt < 4; attempt += 1) {
     const parts = formatter.formatToParts(new Date(instant));
@@ -102,10 +110,58 @@ export function dateAtMidnight(date: string, timezone: string): string | null {
       get('second'),
     );
     const difference = target - local;
-    if (difference === 0) return new Date(instant).toISOString();
+    if (difference === 0) return { date: new Date(instant), exact: true };
     instant += difference;
   }
-  return new Date(instant).toISOString();
+  return { date: new Date(instant), exact: false };
+}
+
+export function reminderInputValue(
+  value: string | undefined,
+  timezone: string,
+) {
+  if (value === undefined) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const parts = localDateTimeParts(timezone).formatToParts(date);
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((part) => part.type === type)?.value ?? '';
+  return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`;
+}
+
+export function reminderInstant(
+  value: string,
+  timezone: string,
+  now: Date = new Date(),
+): string {
+  if (value === '') return '';
+  const target = new Date(`${value}Z`);
+  if (!Number.isFinite(target.getTime())) {
+    throw new PublicError(t('notifications.reminderInvalid'));
+  }
+  const result = localInstant(target.getTime(), timezone);
+  if (
+    !result.exact ||
+    reminderInputValue(result.date.toISOString(), timezone) !== value
+  ) {
+    throw new PublicError(t('notifications.reminderInvalid'));
+  }
+  if (result.date.getTime() <= now.getTime()) {
+    throw new PublicError(t('notifications.reminderInPast'));
+  }
+  return result.date.toISOString();
+}
+
+export function displayReminder(value: string, timezone: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? ''
+    : new Intl.DateTimeFormat(formattingLocale(), {
+        calendar: 'gregory',
+        timeZone: timezone,
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }).format(date);
 }
 
 export function hideDate(value: string, timezone: string): string {

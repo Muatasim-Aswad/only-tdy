@@ -32,6 +32,7 @@ On list pages, start typing to focus the current Add/Search field. Ctrl+/ switch
 - **Quick capture.** Add tasks with projects, tags, priorities, notes and dates, using inline shortcuts and auto-completion.
 - **Today and Backlog.** Choose tasks individually or together for Today. Due and overdue tasks move there automatically during sync unless you disable that setting.
 - **Repeating tasks.** Manage schedules in Repeating, keep them out of Backlog, and work on due occurrences in Today. Add there or use `/repeating` in any Add field to choose a schedule before saving.
+- **Task reminders.** Pick a time in the editor and turn on device notifications for reminders, upcoming deadlines or overdue tasks. Tap a notification to see the task and mark it done.
 - **Backlog visibility.** Hide tasks until a chosen day or show dated tasks only near their due date. Always visible in All page.
 - **Search and history.** Search titles and notes, filter by tag, project or priority, and review or reopen completed tasks.
 - **Flexible editing.** Update task details in normal or compact forms, with system, light and dark themes and keyboard-accessible controls.
@@ -60,14 +61,13 @@ Install as a PWA where supported. After an online visit, the shell can reopen of
 
 ## Documentation
 
-| I want to… | Read |
-| --- | --- |
-| Deploy, update or remove only-tdy | [Deployment](docs/deployment.md) |
-| Develop or contribute | [Development](docs/development.md) · [Contributing](CONTRIBUTING.md) |
-| Understand code ownership and task rules | [Architecture](docs/architecture.md) |
-| Check support, data handling or recovery | [Limitations](docs/limitations.md) · [Security](SECURITY.md) |
-| Prepare a release or read changes | [Releases](docs/releases.md) · [Changelog](CHANGELOG.md) |
+- [Deployment](docs/deployment.md) — Install, update or remove only-tdy alongside Tududi.
+- [Limitations](docs/limitations.md) — Check Tududi compatibility, offline behavior and recovery limits.
+- [Security](SECURITY.md) — Understand the trust boundary and report vulnerabilities privately.
+- [Development](docs/development.md) — Set up a checkout, run checks and find contribution instructions.
+- [Architecture](docs/architecture.md) — Find where the code lives and understand the task rules.
+- [Changelog](CHANGELOG.md) — See what changed in each release.
 
-Ask questions in [Discussions](https://github.com/Muatasim-Aswad/only-tdy/discussions); report vulnerabilities through [Security](SECURITY.md).
+Ask questions in [Discussions](https://github.com/Muatasim-Aswad/only-tdy/discussions).
 
 Licensed under [MIT](LICENSE). Bundled asset attribution is in [third-party notices](THIRD_PARTY_NOTICES.md).
