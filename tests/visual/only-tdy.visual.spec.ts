@@ -392,7 +392,12 @@ test('keeps Settings and its shared picker readable at every width', async ({
           exact: true,
         })
         .selectOption('before');
-      await expect(page.getByRole('status')).toHaveText('Saved');
+      await expect(page.locator('header').getByRole('status')).toHaveText(
+        'Saved',
+      );
+      await expect(
+        page.getByRole('switch', { name: 'Task reminders' }),
+      ).toBeEnabled();
       await page.getByRole('spinbutton', { name: 'Days before due' }).fill('1');
       await page
         .getByRole('spinbutton', { name: 'Days before due' })
@@ -406,6 +411,7 @@ test('keeps Settings and its shared picker readable at every width', async ({
           ),
         )
         .toBe(true);
+      await page.evaluate(async () => document.fonts.ready);
       await expect(page).toHaveScreenshot(
         `settings-${String(width)}-${scheme}.png`,
         { fullPage: true },
