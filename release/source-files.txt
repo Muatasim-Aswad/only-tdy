@@ -253,6 +253,7 @@ src/infra/browser-storage.test.ts
 src/infra/browser-storage.ts
 src/infra/build-info.test.ts
 src/infra/build-info.ts
+src/infra/completion-audio.ts
 src/infra/deployed-build.test.ts
 src/infra/deployed-build.ts
 src/infra/locale.test.ts

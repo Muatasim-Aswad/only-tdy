@@ -148,6 +148,19 @@ export function SettingsPage() {
               }}
             />
           </div>
+          <div className="focus-settings__row">
+            <label htmlFor="settings-completion-sound">
+              {t('settingsPage.completionSound')}
+            </label>
+            <SettingsSwitch
+              id="settings-completion-sound"
+              checked={settings.completionSound}
+              disabled={disabled}
+              onChange={(completionSound) => {
+                update({ completionSound });
+              }}
+            />
+          </div>
         </div>
       </section>
       <section

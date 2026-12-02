@@ -381,6 +381,51 @@ test('opens a notification task view, returns from Edit, and completes the task'
   await expect(page).toHaveURL('/only-tdy/');
 });
 
+test('plays completion sound only when opted in and the write succeeds', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.AudioContext = class extends AudioContext {
+      override createOscillator() {
+        document.documentElement.dataset.completionSound = 'played';
+        return super.createOscillator();
+      }
+    };
+  });
+  await installApi(page);
+  let shouldFail = true;
+  await page.route('**/api/task/task-invoice', (route) =>
+    shouldFail
+      ? route.fulfill({ status: 500, json: { error: 'Completion failed' } })
+      : route.fulfill({ json: { ...INVOICE_DETAIL, status: 2 } }),
+  );
+  await page.goto('/only-tdy/settings');
+  const sound = page.getByRole('switch', { name: 'Completion sound' });
+  await expect(sound).toHaveAttribute('aria-checked', 'false');
+  await sound.click();
+  await expect(page.locator('header').getByRole('status')).toHaveText('Saved');
+  await page.reload();
+  await expect(sound).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('link', { name: 'Back', exact: true }).click();
+
+  const complete = page.getByRole('button', {
+    name: 'Complete “Send the invoice”',
+  });
+  await complete.click();
+  await expect(
+    page.getByText('Task wasn’t completed. Try again.'),
+  ).toBeVisible();
+  await expect(page.locator('html')).not.toHaveAttribute(
+    'data-completion-sound',
+  );
+  shouldFail = false;
+  await complete.click();
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-completion-sound',
+    'played',
+  );
+});
+
 test('sinks a completed task instead of removing it, and restores a failed one', async ({
   page,
 }) => {

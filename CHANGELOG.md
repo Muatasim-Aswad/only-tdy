@@ -7,6 +7,7 @@ Notable changes follow the [Keep a Changelog](https://keepachangelog.com/en/1.1.
 ### Added
 
 - One-time task reminders, opt-in device alerts, and a task view opened from notification links.
+- An optional sound when a task is completed.
 - Direct sign-in through Tududi, with same-account draft recovery and isolation between authenticated accounts.
 - English and Arabic language selection, localized dates and task-entry commands, and right-to-left layouts.
 - Contextual tips enabled by default, an optional guided tour, and account-synced progress and controls.

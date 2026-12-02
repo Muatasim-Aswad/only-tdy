@@ -15,6 +15,7 @@ const DEFAULTS = {
   editorLayout: 'full',
   guidance: GUIDANCE_COMPLETE,
   guidanceTips: true,
+  completionSound: false,
   locale: 'en',
 };
 

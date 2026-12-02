@@ -59,6 +59,7 @@ export const english = {
     'Couldn’t save this repeating task. Try again.',
   'repeatingPage.message': 'Couldn’t load projects. Try again.',
   'settingsPage.tips': 'Tips as you go',
+  'settingsPage.completionSound': 'Completion sound',
   'settingsPage.aboutTipsLabel': 'About Tips as you go',
   'settingsPage.tipsHelp':
     'Explain unfamiliar controls when they become useful.',
@@ -526,6 +527,7 @@ export const arabic: Readonly<Record<keyof typeof english, string>> = {
     'تعذّر حفظ المهمة المتكرّرة. حاول مجددًا.',
   'repeatingPage.message': 'تعذّر تحميل المشاريع. حاول مجددًا.',
   'settingsPage.tips': 'إرشادات أثناء الاستخدام',
+  'settingsPage.completionSound': 'صوت عند إكمال المهمة',
   'settingsPage.aboutTipsLabel': 'حول الإرشادات أثناء الاستخدام',
   'settingsPage.tipsHelp': 'تعرّف على الأدوات والاختصارات عندما تحتاج إليها.',
   'settingsPage.automaticallyMovesDueAndOverdueTasks':

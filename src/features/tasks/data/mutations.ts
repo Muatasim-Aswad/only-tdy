@@ -5,8 +5,9 @@ import {
   type QueryClient,
   type QueryKey,
 } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
+import { prepareCompletionAudio } from '../../../infra/completion-audio.ts';
 import { currentDate } from '../domain/task-dates.ts';
 import { isRepeating, recurringCompletion } from '../domain/recurrence.ts';
 import type {
@@ -24,6 +25,7 @@ import {
 } from './queries.ts';
 import { tududiApi } from './tududi-api.ts';
 import type { TududiApi } from '../api-contract.ts';
+import { preferencesStore } from '../preferences/store.ts';
 
 export interface CreateTaskVariables {
   /** Retained by the caller until the mutation succeeds. */
@@ -655,7 +657,22 @@ export function useSetTaskStatusMutation(api: TududiApi = tududiApi) {
     () => setTaskStatusMutationOptions(queryClient, api),
     [api, queryClient],
   );
-  return useMutation(options);
+  const mutation = useMutation(options);
+  const { mutateAsync } = mutation;
+  const setStatus = useCallback(
+    async (...args: Parameters<typeof mutateAsync>) => {
+      const { task, status } = args[0];
+      const play =
+        status === 'done' && task.status !== 'done'
+          ? prepareTaskCompletionSound()
+          : undefined;
+      const saved = await mutateAsync(...args);
+      if (saved.status === 'done' || isRepeating(task)) play?.();
+      return saved;
+    },
+    [mutateAsync],
+  );
+  return { ...mutation, mutateAsync: setStatus };
 }
 
 export function useMoveTasksToTodayMutation(api: TududiApi = tududiApi) {
@@ -673,7 +690,35 @@ export function useUpdateTaskMutation(api: TududiApi = tududiApi) {
     () => updateTaskMutationOptions(queryClient, api),
     [api, queryClient],
   );
-  return useMutation(options);
+  const mutation = useMutation(options);
+  const { mutateAsync } = mutation;
+  const update = useCallback(
+    async (...args: Parameters<typeof mutateAsync>) => {
+      const { edit, previousStatus } = args[0];
+      const play =
+        edit.status === 'done' &&
+        previousStatus !== undefined &&
+        previousStatus !== 'done'
+          ? prepareTaskCompletionSound()
+          : undefined;
+      const saved = await mutateAsync(...args);
+      if (saved.status === 'done') play?.();
+      return saved;
+    },
+    [mutateAsync],
+  );
+  return { ...mutation, mutateAsync: update };
+}
+
+function prepareTaskCompletionSound(): (() => void) | undefined {
+  const { account, settings } = preferencesStore.getSnapshot();
+  if (account === null || !settings.completionSound) return undefined;
+  const play = prepareCompletionAudio();
+  if (!play) return undefined;
+  return () => {
+    const current = preferencesStore.getSnapshot();
+    if (current.account === account && current.settings.completionSound) play();
+  };
 }
 
 export function useDeleteTaskMutation(api: TududiApi = tududiApi) {

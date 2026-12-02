@@ -3,6 +3,7 @@ import type { ThemeChoice } from '../../../infra/theme.ts';
 
 export interface Preferences {
   readonly guidanceTips: boolean;
+  readonly completionSound: boolean;
   readonly guidance: string;
   readonly locale: 'en' | 'ar' | null;
   readonly theme: ThemeChoice;
@@ -14,6 +15,7 @@ export interface Preferences {
 
 export const DEFAULT_PREFERENCES: Preferences = {
   guidanceTips: true,
+  completionSound: false,
   guidance: '',
   locale: null,
   theme: 'system',
@@ -32,6 +34,9 @@ export function preferenceChanges(value: unknown): Partial<Preferences> {
   return {
     ...(typeof value.guidanceTips === 'boolean'
       ? { guidanceTips: value.guidanceTips }
+      : {}),
+    ...(typeof value.completionSound === 'boolean'
+      ? { completionSound: value.completionSound }
       : {}),
     ...(typeof value.guidance === 'string' && value.guidance.length <= 8192
       ? { guidance: value.guidance }
