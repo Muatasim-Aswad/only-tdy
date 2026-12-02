@@ -203,6 +203,10 @@ for (const locale of ['en', 'ar']) {
         if (index === 5 && locale === 'ar') {
           await expect(page).toHaveScreenshot('guidance-compact-ar.png');
         }
+        // Audit the settled colors, not Joyride's fade-in.
+        await expect(
+          page.getByTestId('floater').filter({ has: tip(page) }),
+        ).toHaveCSS('opacity', '1');
         const result = await new AxeBuilder({ page }).analyze();
         expect(
           result.violations.filter((v) =>
