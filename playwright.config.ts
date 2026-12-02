@@ -9,7 +9,7 @@ export default defineConfig({
   fullyParallel: false,
   forbidOnly: true,
   retries: 0,
-  workers: 1,
+  workers: Number(process.env.ONLY_TDY_PLAYWRIGHT_WORKERS ?? '1'),
   timeout: 30_000,
   expect: {
     timeout: 5_000,
