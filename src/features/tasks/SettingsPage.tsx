@@ -11,6 +11,7 @@ import {
 import { HelpTip } from '../../shared/HelpTip.tsx';
 import { Select } from '../../shared/Select.tsx';
 import { BackLink } from './components/BackLink.tsx';
+import { NotificationSettings } from './components/NotificationSettings.tsx';
 import { SettingsSwitch } from './components/SettingsSwitch.tsx';
 import { DEFAULT_PREFERENCES, type Preferences } from './preferences/model.ts';
 import {
@@ -261,6 +262,7 @@ export function SettingsPage() {
           </p>
         ) : null}
       </section>
+      {account && <NotificationSettings key={account} account={account} />}
       <div className="focus-settings__reset mt-5 pb-8">
         <button
           type="button"

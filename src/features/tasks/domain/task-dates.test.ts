@@ -3,6 +3,8 @@ import {
   applyDateRules,
   currentDate,
   dateAtMidnight,
+  reminderInputValue,
+  reminderInstant,
   resolveDate,
 } from './task-dates.ts';
 import { parseQuickEntry } from './quick-entry.ts';
@@ -22,6 +24,35 @@ const edit: TaskEdit = {
   dueDate: '',
   deferUntil: '',
 };
+
+describe('reminders', () => {
+  const timezone = 'Europe/Amsterdam';
+  const now = new Date('2026-03-26T12:00:00Z');
+
+  it.each([
+    ['2026-03-28T09:30', '2026-03-28T08:30:00.000Z'],
+    ['2026-03-29T09:30', '2026-03-29T07:30:00.000Z'],
+  ])('round-trips the account-local time %s through UTC', (local, utc) => {
+    expect(reminderInstant(local, timezone, now)).toBe(utc);
+    expect(reminderInputValue(utc, timezone)).toBe(local);
+  });
+
+  it.each(['2026-02-30T09:30', '2026-03-29T02:30'])(
+    'rejects the nonexistent local time %s',
+    (local) => {
+      expect(() => reminderInstant(local, timezone, now)).toThrow(
+        'Choose a valid reminder date and time.',
+      );
+    },
+  );
+
+  it('rejects a time that has passed but allows clearing it', () => {
+    expect(() => reminderInstant('2026-03-26T13:00', timezone, now)).toThrow(
+      'Choose a reminder time in the future.',
+    );
+    expect(reminderInstant('', timezone, now)).toBe('');
+  });
+});
 
 describe('date grammar', () => {
   it.each([

@@ -222,11 +222,15 @@ export function adaptTaskDetail(
   const task = adaptTask(value);
   const record = value as JsonRecord;
   const deferUntil = optionalString(record.defer_until, 'defer_until');
+  const dueTime = optionalString(record.due_time, 'due_time');
+  const reminderAt = optionalString(record.reminder_at, 'reminder_at');
 
   return {
     ...task,
     note: optionalString(record.note, 'note'),
     dueDate: optionalString(record.due_date, 'due_date'),
+    ...(dueTime === '' ? {} : { dueTime }),
+    ...(reminderAt === '' ? {} : { reminderAt }),
     deferUntil: hideDate(deferUntil, timezone),
     projectUid: optionalString(record.project_uid, 'project_uid'),
   };

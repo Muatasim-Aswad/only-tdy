@@ -371,3 +371,98 @@ test('enables contextual tips by default and saves the Settings switch', async (
   await page.reload();
   await expect(tips).toHaveAttribute('aria-checked', 'true');
 });
+
+test('enrolls and removes this device without resetting account alert choices', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    let subscribed = false;
+    const subscription = {
+      endpoint: 'https://push.example.test/device',
+      options: { applicationServerKey: new Uint8Array([1, 2, 3]).buffer },
+      toJSON: () => ({ endpoint: 'https://push.example.test/device' }),
+      unsubscribe: () => {
+        subscribed = false;
+        return Promise.resolve(true);
+      },
+    };
+    Object.defineProperty(Notification, 'permission', {
+      get: () => 'granted',
+    });
+    Object.defineProperty(navigator.serviceWorker, 'getRegistration', {
+      value: () =>
+        Promise.resolve({
+          scope: new URL('/only-tdy/', location.origin).href,
+          active: {},
+          pushManager: {
+            getSubscription: () =>
+              Promise.resolve(subscribed ? subscription : null),
+            subscribe: () => {
+              subscribed = true;
+              return Promise.resolve(subscription);
+            },
+          },
+          getNotifications: () => Promise.resolve([]),
+        }),
+    });
+  });
+  await page.route('**/api/push/config', (route) =>
+    route.fulfill({ json: { publicKey: 'AQID', enabled: true } }),
+  );
+  const deviceWrites: { method: string; body: unknown }[] = [];
+  await page.route('**/api/push/subscriptions', async (route) => {
+    deviceWrites.push({
+      method: route.request().method(),
+      body: route.request().postDataJSON() as unknown,
+    });
+    await route.fulfill({ json: {} });
+  });
+  let channels = {
+    dueTasks: { inApp: true, telegram: true, push: false },
+    taskReminders: { inApp: false, telegram: false, push: false },
+  };
+  await page.route('**/api/profile', async (route) => {
+    if (route.request().method() === 'PATCH') {
+      const { notification_preferences } = route.request().postDataJSON() as {
+        notification_preferences?: typeof channels;
+      };
+      if (notification_preferences !== undefined)
+        channels = notification_preferences;
+    }
+    await route.fulfill({
+      json: {
+        uid: 'user-e2e',
+        timezone: 'Europe/Amsterdam',
+        ui_settings: { onlyTdy: DEFAULTS },
+        notification_preferences: channels,
+      },
+    });
+  });
+
+  await page.goto('/only-tdy/settings');
+  const on = page.getByRole('button', { name: 'Turn on', exact: true });
+  const off = page.getByRole('button', { name: 'Turn off', exact: true });
+  const reminders = page.getByRole('switch', { name: 'Task reminders' });
+  await expect(on).toBeVisible();
+  await expect(reminders).toHaveAttribute('aria-checked', 'false');
+  expect(deviceWrites).toHaveLength(0);
+  await on.click();
+  await expect(off).toBeVisible();
+  await expect(reminders).toHaveAttribute('aria-checked', 'false');
+  await reminders.click();
+  await expect(reminders).toHaveAttribute('aria-checked', 'true');
+  expect(channels).toEqual({
+    dueTasks: { inApp: true, telegram: true, push: false },
+    taskReminders: { inApp: true, telegram: false, push: true },
+  });
+  await off.click();
+  await expect(on).toBeVisible();
+  await expect(reminders).toHaveAttribute('aria-checked', 'true');
+  expect(deviceWrites).toEqual([
+    { method: 'POST', body: { endpoint: 'https://push.example.test/device' } },
+    {
+      method: 'DELETE',
+      body: { endpoint: 'https://push.example.test/device' },
+    },
+  ]);
+});

@@ -60,6 +60,7 @@ interface SeedTask {
   tags: { name: string }[];
   note: string | null;
   due_date: string | null;
+  reminder_at: string | null;
   defer_until: string | null;
   project_uid: string | null;
   /** What `order_by=completed_at:desc` sorts the record by. */
@@ -107,6 +108,7 @@ function task(
     tags: [],
     note: null,
     due_date: null,
+    reminder_at: null,
     defer_until: null,
     project_uid: null,
     completed_at: null,
@@ -264,6 +266,7 @@ export function seededTududiApi({
   let tasks = freshAccount ? [] : seed();
   let projects = freshAccount ? [] : PROJECTS;
   let profileSettings: Record<string, unknown> = {};
+  let notificationPreferences: Record<string, unknown> = {};
   let created = 0;
   const occurrenceRecords: SeedTask[] = [];
   const timelines = new Map<string, Record<string, unknown>[]>();
@@ -355,12 +358,16 @@ export function seededTududiApi({
         if (url.pathname === '/api/profile') {
           if (method === 'PATCH') {
             const body = asRecord(await readBody(request));
-            profileSettings = asRecord(body.ui_settings);
+            if ('ui_settings' in body)
+              profileSettings = asRecord(body.ui_settings);
+            if ('notification_preferences' in body)
+              notificationPreferences = asRecord(body.notification_preferences);
           }
           send(200, {
             uid: accountUid,
             timezone: 'Europe/Amsterdam',
             ui_settings: profileSettings,
+            notification_preferences: notificationPreferences,
           });
           return;
         }
@@ -605,6 +612,8 @@ export function seededTududiApi({
     if ('project_uid' in body)
       entry.project_uid = asNullableString(body.project_uid);
     if ('due_date' in body) entry.due_date = asNullableString(body.due_date);
+    if ('reminder_at' in body)
+      entry.reminder_at = asNullableString(body.reminder_at);
     if ('defer_until' in body)
       entry.defer_until = asNullableString(body.defer_until);
     if ('tags' in body) entry.tags = asTags(body.tags);

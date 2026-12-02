@@ -43,7 +43,7 @@ HTTP calls use same-origin `/api/`, session cookies and CSRF tokens for writes. 
 - Dated Backlog tasks are visible by default. Settings can reveal them N calendar days before due (initially 1) or on the due date. Explicit Hide until dates take precedence. All stays unfiltered; Backlog search, selection and counts use the same visibility rule.
 - Moving or saving a task to Today clears Hide until. Changing an existing Today task's due date to a future date returns it to Backlog; clearing the date or leaving an unchanged future date retains its status. Hide until cannot exceed the due date.
 - Dates use the account timezone from `/api/profile`. Relative tokens use calendar days; Hide until uses account midnight. Labels use day-month-year.
-- The date-only editor omits unchanged due dates from PATCH. Changed nonempty dates carry the server's current due time; clearing a date clears its time. Reminders stay unchanged.
+- The editor omits unchanged due dates and reminders from PATCH. Changed nonempty due dates carry the server's current due time; clearing a date clears its time. An explicit reminder change stores the selected account-local time as a UTC instant independently of the due date.
 - Unfinished tasks sort by priority, then `#urgent`, then oldest creation; completed rows sink. Completed history uses newest completion first.
 - Search submits one phrase, exact tag, resolved project or priority; unknown/ambiguous projects are refused. Typing narrows loaded rows; Today search stays local.
 - Backlog selection lifts chosen rows while preserving the reading position of nearby unselected rows. The selection count and move action stay sticky while scrolling.
@@ -55,6 +55,8 @@ Preferences load from the server, merge only pending local fields, and refresh t
 The query provider loads after language confirmation, with one cache per mounted application.
 
 The PWA precaches the shell and bundled assets, including lazy screens and fonts; `/api/` stays network-only. The static server and worker resolve `/only-tdy/` navigation to the shell. No external font service is used.
+
+Tududi owns alert preferences, scheduling, and Web Push delivery. only-tdy opts the current worker registration in per device. The worker shows generic alert text and maps Tududi task links to the task view with completion and edit actions. Ordinary list links open the task editor.
 
 Failed optimistic updates restore the prior view and retain editable drafts. Reloading loses drafts; server write outcomes may remain ambiguous. About compares the running identity with uncached `version.json`, offers Reload for a different build, shows check failures and records a one-time update notice. See [recovery](limitations.md#recovery) before reloading.
 

@@ -69,6 +69,9 @@ export interface TaskDetail extends Task {
   readonly note: string;
   /** Date only, `YYYY-MM-DD`, in the Tududi account's timezone. */
   readonly dueDate: string;
+  /** Tududi's optional local due time and UTC reminder instant. */
+  readonly dueTime?: string;
+  readonly reminderAt?: string;
   /** Date only, `YYYY-MM-DD`, in the account timezone. */
   readonly deferUntil: string;
   /** The project's uid, which is what a write has to send. */
@@ -88,6 +91,8 @@ export interface TaskEdit {
   readonly newProjectName?: string;
   /** Empty clears the date. */
   readonly dueDate: string;
+  /** Omit to keep the current reminder, empty to clear it. */
+  readonly reminderAt?: string;
   /** Empty clears the defer-until. */
   readonly deferUntil: string;
   /** Empty clears every tag. */

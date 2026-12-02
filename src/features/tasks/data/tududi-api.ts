@@ -450,6 +450,9 @@ export function createTududiApi(
         project_uid: projectUid,
         ...(dueDateChanged ? { due_date: dated.dueDate } : {}),
         ...(dueTime === undefined ? {} : { due_time: dueTime }),
+        ...(edit.reminderAt === undefined
+          ? {}
+          : { reminder_at: edit.reminderAt || null }),
         defer_until: dateAtMidnight(dated.deferUntil, timezone),
         tags: [...dated.tags],
       });

@@ -74,6 +74,7 @@ describe('routePath', () => {
       { kind: 'task-tour' },
       { kind: 'task', uid: 'abc' },
       { kind: 'task', uid: 'a/b c' },
+      { kind: 'task-view', uid: 'a/b c' },
     ];
 
     for (const route of routes) {
@@ -97,6 +98,7 @@ describe('canonicalRoutePath', () => {
     expect(canonicalRoutePath('/only-tdy/history')).toBeNull();
     expect(canonicalRoutePath('/only-tdy/about')).toBeNull();
     expect(canonicalRoutePath('/only-tdy/task/abc')).toBeNull();
+    expect(canonicalRoutePath('/only-tdy/task-view/abc')).toBeNull();
   });
 
   it('corrects a trailing slash and a path that means nothing', () => {

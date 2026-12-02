@@ -43,6 +43,12 @@ const TaskDetailPage = lazy(() =>
   })),
 );
 
+const TaskViewPage = lazy(() =>
+  import('../features/tasks/TaskViewPage.tsx').then((module) => ({
+    default: module.TaskViewPage,
+  })),
+);
+
 const GuidePage = lazy(() =>
   import('../features/tasks/GuidePage.tsx').then((module) => ({
     default: module.GuidePage,
@@ -155,7 +161,7 @@ function Page() {
     );
   }
 
-  if (route.kind === 'task') {
+  if (route.kind === 'task' || route.kind === 'task-view') {
     return (
       <Suspense
         fallback={
@@ -166,7 +172,11 @@ function Page() {
           </PageShell>
         }
       >
-        <TaskDetailPage key={route.uid} uid={route.uid} />
+        {route.kind === 'task' ? (
+          <TaskDetailPage key={route.uid} uid={route.uid} />
+        ) : (
+          <TaskViewPage key={route.uid} uid={route.uid} />
+        )}
       </Suspense>
     );
   }

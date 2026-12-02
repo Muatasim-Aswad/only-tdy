@@ -5,6 +5,51 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-10-09T23:30:00Z'));
 });
 
+test('sets and clears an explicit reminder without changing the due date', async ({
+  page,
+}) => {
+  await installApi(page);
+  const taskUrl = '/only-tdy/task/task-invoice';
+  let stored = { ...INVOICE_DETAIL, reminder_at: null as string | null };
+  const writes: unknown[] = [];
+  await page.route('**/api/task/task-invoice', async (route) => {
+    if (route.request().method() === 'PATCH') {
+      const patch = route.request().postDataJSON() as {
+        reminder_at: string | null;
+      };
+      writes.push(patch);
+      stored = { ...stored, reminder_at: patch.reminder_at };
+    }
+    await route.fulfill({ json: stored });
+  });
+  await page.goto(taskUrl);
+  const reminder = page.getByLabel('Remind me', { exact: true });
+  const save = page.getByRole('button', { name: 'Save', exact: true });
+  await expect(reminder).toHaveValue('');
+  await reminder.fill('2026-10-10T01:00');
+  await save.click();
+  await expect(
+    page.getByText('Choose a reminder time in the future.'),
+  ).toBeVisible();
+  expect(writes).toHaveLength(0);
+
+  await reminder.fill('2026-10-26T09:30');
+  await save.click();
+  await expect(page).toHaveURL('/only-tdy/');
+  expect(writes).toHaveLength(1);
+  expect(writes[0]).toHaveProperty('reminder_at', '2026-10-26T08:30:00.000Z');
+  expect(writes[0]).not.toHaveProperty('due_date');
+
+  await page.goto(taskUrl);
+  await expect(reminder).toHaveValue('2026-10-26T09:30');
+  await page.getByRole('button', { name: 'Clear reminder' }).click();
+  await expect(reminder).toBeFocused();
+  await save.click();
+  await expect(page).toHaveURL('/only-tdy/');
+  expect(writes).toHaveLength(2);
+  expect(writes[1]).toHaveProperty('reminder_at', null);
+});
+
 test('loads the guide on a cold visit and explains the date grammar', async ({
   page,
 }) => {
@@ -226,7 +271,7 @@ test('enables due promotion by default and remembers when it is turned off', asy
   expect(writes).toBe(0);
   await setting.selectOption('manual');
   await expect(setting).toHaveValue('manual');
-  await expect(page.getByRole('status')).toHaveText('Saved');
+  await expect(page.locator('header').getByRole('status')).toHaveText('Saved');
   const beforeReload = promotions;
   await page.reload();
   await expect(setting).toHaveValue('manual');

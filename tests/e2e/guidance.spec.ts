@@ -482,7 +482,7 @@ test('Settings can turn off automatic tips while the manual tour stays available
   });
   await expect(tips).toHaveAttribute('aria-checked', 'true');
   await tips.click();
-  await expect(page.getByRole('status')).toHaveText('Saved');
+  await expect(page.locator('header').getByRole('status')).toHaveText('Saved');
   await page.goto('/only-tdy/');
   const field = page.getByRole('combobox', { name: 'What needs doing?' });
   await expect(field).toBeVisible();

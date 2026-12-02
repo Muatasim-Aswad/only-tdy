@@ -128,6 +128,7 @@ src/features/tasks/TaskDetailPage.tsx
 src/features/tasks/TaskListPage.tsx
 src/features/tasks/TaskProvider.tsx
 src/features/tasks/TaskTourPage.tsx
+src/features/tasks/TaskViewPage.tsx
 src/features/tasks/api-contract.ts
 src/features/tasks/backlog-state.test.ts
 src/features/tasks/backlog-state.ts
@@ -156,6 +157,7 @@ src/features/tasks/components/InputAction.tsx
 src/features/tasks/components/MoreMenu.tsx
 src/features/tasks/components/MorePanel.tsx
 src/features/tasks/components/NavigationIcons.tsx
+src/features/tasks/components/NotificationSettings.tsx
 src/features/tasks/components/PriorityIndicator.tsx
 src/features/tasks/components/PriorityMarker.tsx
 src/features/tasks/components/RecurrenceFields.tsx
@@ -186,6 +188,7 @@ src/features/tasks/data/adapters.ts
 src/features/tasks/data/errors.ts
 src/features/tasks/data/mutations.test.tsx
 src/features/tasks/data/mutations.ts
+src/features/tasks/data/notification-preferences.ts
 src/features/tasks/data/queries.test.tsx
 src/features/tasks/data/queries.ts
 src/features/tasks/data/task-sync.test.ts
@@ -233,6 +236,8 @@ src/features/tasks/guidance/usePopupSafety.ts
 src/features/tasks/messages.test.ts
 src/features/tasks/messages.ts
 src/features/tasks/navigation-ui.ts
+src/features/tasks/notification-state.ts
+src/features/tasks/notifications.tsx
 src/features/tasks/preferences/model.ts
 src/features/tasks/preferences/store.test.ts
 src/features/tasks/preferences/store.ts
@@ -256,6 +261,7 @@ src/infra/messages-transport.ts
 src/infra/navigation.test.tsx
 src/infra/navigation.ts
 src/infra/session.ts
+src/infra/sw.test.ts
 src/infra/sw.ts
 src/infra/theme.test.ts
 src/infra/theme.ts
@@ -264,6 +270,7 @@ src/infra/tududi-client.ts
 src/infra/tududi-profile.test.ts
 src/infra/tududi-profile.ts
 src/infra/useOnlineStatus.ts
+src/infra/web-push.ts
 src/shared/ActionButton.tsx
 src/shared/FeedbackToast.test.tsx
 src/shared/FeedbackToast.tsx

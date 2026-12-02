@@ -16,7 +16,7 @@ import {
 } from '../../infra/navigation.ts';
 import { deriveTaskDetailState } from './task-detail-state.ts';
 import { useOnlineStatus } from '../../infra/useOnlineStatus.ts';
-import { routePath } from '../../config/routes.ts';
+import { parseRoute, routePath } from '../../config/routes.ts';
 import {
   useDeleteTaskMutation,
   useUpdateTaskMutation,
@@ -31,6 +31,7 @@ import {
 import { isUnauthorized } from '../../infra/tududi-client.ts';
 import { TaskDetailScreen } from './components/TaskDetailScreen.tsx';
 import { isTodayStatus } from './domain/task-dates.ts';
+import { useReminderFeedback } from './notification-state.ts';
 
 const NO_PROJECTS: readonly Project[] = [];
 const NO_TAG_NAMES: readonly string[] = [];
@@ -51,6 +52,7 @@ export interface TaskDetailPageProps {
 export function TaskDetailPage({ uid }: TaskDetailPageProps) {
   const [sessionExpired, setSessionExpired] = useState(false);
   const [feedback, setFeedback] = useState<SaveFeedback>({ kind: 'none' });
+  const offerReminderPush = useReminderFeedback();
 
   const dismissFeedback = useCallback(() => {
     setFeedback({ kind: 'none' });
@@ -89,6 +91,7 @@ export function TaskDetailPage({ uid }: TaskDetailPageProps) {
           : 'tasks',
     }),
   );
+  const backToTaskView = parseRoute(backHref).kind === 'task-view';
 
   const handleBack = useCallback(
     (event: MouseEvent<HTMLAnchorElement>) => {
@@ -115,6 +118,7 @@ export function TaskDetailPage({ uid }: TaskDetailPageProps) {
         });
         // Replaced rather than pushed: Back must not reopen a finished edit.
         navigate(backHref, { replace: true });
+        if (edit.reminderAt) offerReminderPush?.();
         return saved;
       } catch (error) {
         if (isUnauthorized(error)) {
@@ -128,7 +132,7 @@ export function TaskDetailPage({ uid }: TaskDetailPageProps) {
         return undefined;
       }
     },
-    [backHref, disabled, uid, updateTask, taskQuery.data],
+    [backHref, disabled, uid, updateTask, taskQuery.data, offerReminderPush],
   );
 
   const handleDelete = useCallback(() => {
@@ -137,7 +141,9 @@ export function TaskDetailPage({ uid }: TaskDetailPageProps) {
     // Replaced rather than pushed: Back must not return to a task that is gone.
     void deleteTask({ uid })
       .then(() => {
-        navigate(backHref, { replace: true });
+        navigate(backToTaskView ? routePath({ kind: 'tasks' }) : backHref, {
+          replace: true,
+        });
       })
       .catch((error: unknown) => {
         if (isUnauthorized(error)) {
@@ -149,7 +155,7 @@ export function TaskDetailPage({ uid }: TaskDetailPageProps) {
           message: taskErrorMessage(error, t('copy.deleteFailed')),
         });
       });
-  }, [backHref, deleteTask, disabled, uid]);
+  }, [backHref, backToTaskView, deleteTask, disabled, uid]);
 
   const handleRetry = useCallback(() => {
     setSessionExpired(false);
@@ -198,6 +204,9 @@ export function TaskDetailPage({ uid }: TaskDetailPageProps) {
       projects={projectsQuery.data ?? NO_PROJECTS}
       tags={tagsQuery.data ?? NO_TAG_NAMES}
       backHref={backHref}
+      backLabel={
+        backToTaskView ? t('taskView.backToTask') : t('copy.backToList')
+      }
       onBack={handleBack}
       onSave={handleSave}
       onDelete={handleDelete}

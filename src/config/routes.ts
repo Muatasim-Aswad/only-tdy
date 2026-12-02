@@ -26,6 +26,7 @@ export type Route =
   | { readonly kind: 'repeating' }
   | { readonly kind: 'new-repeating' }
   | { readonly kind: 'task'; readonly uid: string }
+  | { readonly kind: 'task-view'; readonly uid: string }
   | { readonly kind: 'unknown' };
 
 const BACKLOG_SEGMENT = 'backlog';
@@ -35,6 +36,7 @@ const ABOUT_SEGMENT = 'about';
 const GUIDE_SEGMENT = 'guide';
 const SETTINGS_SEGMENT = 'settings';
 const TASK_SEGMENT = 'task/';
+const TASK_VIEW_SEGMENT = 'task-view/';
 
 /** The path of a single task, which every list row links to. */
 export function taskPath(uid: string): string {
@@ -46,6 +48,8 @@ export function routePath(route: Route): string {
   switch (route.kind) {
     case 'task':
       return taskPath(route.uid);
+    case 'task-view':
+      return `${APP_BASE_PATH}${TASK_VIEW_SEGMENT}${encodeURIComponent(route.uid)}`;
     case 'backlog':
       return `${APP_BASE_PATH}${BACKLOG_SEGMENT}`;
     case 'history':
@@ -95,10 +99,15 @@ export function parseRoute(pathname: string): Route {
   if (rest === 'repeating') return { kind: 'repeating' };
   if (rest === 'repeating/new') return { kind: 'new-repeating' };
 
-  if (rest.startsWith(TASK_SEGMENT)) {
-    const encoded = rest.slice(TASK_SEGMENT.length);
-    if (encoded !== '' && !encoded.includes('/')) {
-      return { kind: 'task', uid: safeDecode(encoded) };
+  for (const [prefix, kind] of [
+    [TASK_SEGMENT, 'task'],
+    [TASK_VIEW_SEGMENT, 'task-view'],
+  ] as const) {
+    if (rest.startsWith(prefix)) {
+      const encoded = rest.slice(prefix.length);
+      if (encoded !== '' && !encoded.includes('/')) {
+        return { kind, uid: safeDecode(encoded) };
+      }
     }
   }
 
