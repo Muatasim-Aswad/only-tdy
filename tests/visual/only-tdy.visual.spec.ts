@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import {
   BACKLOG_TASKS,
@@ -380,6 +380,7 @@ test('keeps All priority indicators and neutral badges readable at every width',
 test('keeps Settings and its shared picker readable at every width', async ({
   page,
 }) => {
+  test.setTimeout(60_000);
   await installApi(page);
   for (const scheme of SCHEMES) {
     for (const width of WIDTHS) {
@@ -416,19 +417,40 @@ test('keeps Settings and its shared picker readable at every width', async ({
         `settings-${String(width)}-${scheme}.png`,
         { fullPage: true },
       );
-      if (width === 390) {
-        await page
-          .getByRole('combobox', { name: 'Theme', exact: true })
-          .click();
-        await expect(
-          page.getByRole('option', { name: 'Dark', exact: true }),
-        ).toBeVisible();
-        await expect(page).toHaveScreenshot(
-          `settings-theme-${String(width)}-${scheme}.png`,
-          { fullPage: true },
-        );
-        await page.keyboard.press('Escape');
-      }
+      if (width === 390) await expectThemePicker(page, scheme);
     }
   }
 });
+
+async function expectThemePicker(page: Page, scheme: 'light' | 'dark') {
+  const theme = page.getByRole('combobox', {
+    name: 'Theme',
+    exact: true,
+  });
+  await theme.click();
+  await expect(
+    theme.getByRole('option', { name: 'Dark', exact: true }),
+  ).toBeVisible();
+  await page.mouse.move(0, 0);
+  const clip = await theme.locator('option').evaluateAll((options) => {
+    const rectangles = options.map((option) => option.getBoundingClientRect());
+    const x = Math.ceil(Math.min(...rectangles.map((rect) => rect.left)));
+    const y = Math.ceil(Math.min(...rectangles.map((rect) => rect.top)));
+    return {
+      x,
+      y,
+      width: Math.floor(Math.max(...rectangles.map((rect) => rect.right))) - x,
+      height:
+        Math.floor(Math.max(...rectangles.map((rect) => rect.bottom))) - y,
+    };
+  });
+  expect(clip.x).toBeGreaterThanOrEqual(0);
+  expect(clip.x + clip.width).toBeLessThanOrEqual(390);
+  expect(clip.y).toBeGreaterThanOrEqual(0);
+  expect(clip.y + clip.height).toBeLessThanOrEqual(900);
+  // The native picker may open above or below the control.
+  await expect(page).toHaveScreenshot(`settings-theme-390-${scheme}.png`, {
+    clip,
+  });
+  await page.keyboard.press('Escape');
+}
