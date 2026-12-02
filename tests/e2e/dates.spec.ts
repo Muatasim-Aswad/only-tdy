@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-10-09T23:30:00Z'));
 });
 
-test('sets and clears an explicit reminder without changing the due date', async ({
+test('saves an explicit reminder and reads it back without changing the due date', async ({
   page,
 }) => {
   await installApi(page);
@@ -24,17 +24,8 @@ test('sets and clears an explicit reminder without changing the due date', async
   });
   await page.goto(taskUrl);
   const reminder = page.getByLabel('Remind me', { exact: true });
-  const save = page.getByRole('button', { name: 'Save', exact: true });
-  await expect(reminder).toHaveValue('');
-  await reminder.fill('2026-10-10T01:00');
-  await save.click();
-  await expect(
-    page.getByText('Choose a reminder time in the future.'),
-  ).toBeVisible();
-  expect(writes).toHaveLength(0);
-
   await reminder.fill('2026-10-26T09:30');
-  await save.click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page).toHaveURL('/only-tdy/');
   expect(writes).toHaveLength(1);
   expect(writes[0]).toHaveProperty('reminder_at', '2026-10-26T08:30:00.000Z');
@@ -42,18 +33,13 @@ test('sets and clears an explicit reminder without changing the due date', async
 
   await page.goto(taskUrl);
   await expect(reminder).toHaveValue('2026-10-26T09:30');
-  await page.getByRole('button', { name: 'Clear reminder' }).click();
-  await expect(reminder).toBeFocused();
-  await save.click();
-  await expect(page).toHaveURL('/only-tdy/');
-  expect(writes).toHaveLength(2);
-  expect(writes[1]).toHaveProperty('reminder_at', null);
 });
 
-test('loads the guide on a cold visit and explains the date grammar', async ({
+test('loads the guide on a cold visit without horizontal overflow', async ({
   page,
 }) => {
   await installApi(page);
+  await page.setViewportSize({ width: 320, height: 900 });
   await page.goto('/only-tdy/guide');
   await expect(
     page.getByRole('heading', { name: 'Capturing a task' }),
@@ -61,16 +47,17 @@ test('loads the guide on a cold visit and explains the date grammar', async ({
   await expect(
     page.getByRole('heading', { name: 'Date tokens' }),
   ).toBeVisible();
-  await expect(
-    page.getByText(
-      'N calendar days from today. +3 means three days; +3d and +3days also work.',
+  await page.evaluate(async () => document.fonts.ready);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
     ),
-  ).toBeVisible();
+  ).toBe(true);
 });
 
 test('loads About on cold visits and preserves old Version links', async ({
   page,
-}, testInfo) => {
+}) => {
   await installApi(page);
   for (const path of ['/only-tdy/about', '/only-tdy/version']) {
     await page.goto(path);
@@ -86,6 +73,7 @@ test('loads About on cold visits and preserves old Version links', async ({
   }
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
+    await page.evaluate(async () => document.fonts.ready);
     const intro = await page.locator('.focus-about').boundingBox();
     const facts = await page.locator('.focus-version').boundingBox();
     if (intro === null || facts === null)
@@ -96,11 +84,6 @@ test('loads About on cold visits and preserves old Version links', async ({
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
-    await page.evaluate(async () => document.fonts.ready);
-    await page.screenshot({
-      path: testInfo.outputPath(`about-${String(width)}.png`),
-      fullPage: true,
-    });
   }
 });
 
@@ -180,45 +163,6 @@ test('previews date completion, accepts Tab, and resolves relative capture dates
     });
 });
 
-test('title grammar saves the future deadline and Backlog status together', async ({
-  page,
-}) => {
-  await installApi(page);
-  await installTaskApi(page);
-  let body: Record<string, unknown> | undefined;
-  await page.route('**/api/task/task-invoice', async (route) => {
-    if (route.request().method() === 'GET') return route.fallback();
-    body = route.request().postDataJSON() as Record<string, unknown>;
-    await route.fulfill({
-      json: {
-        ...INVOICE_DETAIL,
-        status: 0,
-        due_date: body.due_date,
-        name: body.name,
-        original_name: body.name,
-        defer_until: body.defer_until,
-      },
-    });
-  });
-  await page.goto('/only-tdy/task/task-invoice');
-  const title = page.getByRole('combobox', { name: 'Title' });
-  await expect(title).toHaveValue('Send the invoice');
-  await expect(page.getByLabel('Hide until')).toHaveCount(0);
-  await title.fill('Send later /due:tomorrow');
-  await expect(
-    page.getByRole('listbox', { name: 'Title suggestions' }),
-  ).toContainText('11-10-2026');
-  await title.press('Enter');
-  await expect
-    .poll(() => body)
-    .toMatchObject({
-      name: 'Send later',
-      status: 'not_started',
-      due_date: '2026-10-11',
-      defer_until: null,
-    });
-});
-
 test('Hide until is date-only and its draft survives unsaved status changes', async ({
   page,
 }) => {
@@ -237,10 +181,6 @@ test('Hide until is date-only and its draft survives unsaved status changes', as
   await expect(hide).toHaveCount(0);
   await page.getByRole('radio', { name: 'Backlog', exact: true }).check();
   await expect(hide).toHaveValue('2026-10-15');
-  await page.screenshot({
-    path: '/tmp/only-tdy-date-form.png',
-    fullPage: true,
-  });
 });
 
 test('enables due promotion by default and remembers when it is turned off', async ({

@@ -26,6 +26,8 @@ It checks formatting, lint, types, unit tests, build, the 100 KiB initial JavaSc
 
 Full checks require Linux amd64, Git, a working Docker daemon with Buildx/Compose, GNU tar, gzip, curl and jq. CI uses Ubuntu 24.04; host Docker/system patch versions follow its maintained runner. Builds use a fresh isolated builder, normalized source context and the pinned BuildKit image. Browser checks use the same digest-pinned Playwright Ubuntu/Chromium container as CI with the pinned host Node executable; direct runs elsewhere are diagnostic and may differ.
 
+Test rules with Vitest and keep Playwright for browser behavior such as save/reload, keyboard and native controls, and responsive geometry. Use viewport and accessibility assertions for measurable layout requirements. Keep screenshot baselines for distinct visual risks, such as RTL text, forced colors, zoom and native picker styling, without repeating every state at every width and theme.
+
 Regenerate baselines with `mise run test:e2e -- --update-snapshots` and review changes. Update the browser image digest with Playwright. Formatting covers public code/config/docs and excludes ignored operational state.
 
 ## Tooling choices

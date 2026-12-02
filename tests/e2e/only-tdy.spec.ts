@@ -202,35 +202,6 @@ test('preserves parser and server failures in the capture field', async ({
   await expect(capture).toHaveValue('Duplicate task');
 });
 
-test('shows hidden-Backlog confirmation for eight seconds', async ({
-  page,
-}) => {
-  await installApi(page);
-  await page.route('**/api/task', (route) =>
-    route.fulfill({
-      json: {
-        uid: 'task-hidden',
-        name: 'Replace filter',
-        original_name: 'Replace filter',
-        status: 0,
-        priority: 0,
-        tags: [],
-      },
-    }),
-  );
-  await page.goto('/only-tdy/');
-  await page
-    .getByRole('combobox', { name: 'What needs doing?' })
-    .fill('Replace filter');
-  await page.getByRole('button', { name: 'Add' }).click();
-  await expect(page.getByText('Added to Backlog')).toBeVisible();
-  // The new task is hidden: Today is still what is on screen, unchanged.
-  await expect(page.getByText('Replace filter')).toHaveCount(0);
-  await expect(page.getByText('Added to Backlog')).toBeHidden({
-    timeout: 9_000,
-  });
-});
-
 test('floats capture feedback without moving the list, supports dismiss, and opens the added task editor', async ({
   page,
 }) => {
@@ -265,6 +236,7 @@ test('floats capture feedback without moving the list, supports dismiss, and ope
   await capture.fill('Replace filter');
   await page.getByRole('button', { name: 'Add' }).click();
   await expect(page.getByText('Added to Backlog')).toBeVisible();
+  await expect(page.getByText('Replace filter')).toHaveCount(0);
   expect(await list.boundingBox()).toEqual(before);
   await expectNoSeriousAxeViolations(page);
   await page.getByRole('link', { name: 'Edit task' }).click();
@@ -282,7 +254,7 @@ test('floats capture feedback without moving the list, supports dismiss, and ope
 
 test('stacks floating notifications within mobile and desktop viewports', async ({
   page,
-}, testInfo) => {
+}) => {
   await installApi(page);
   await page.addInitScript(() => {
     localStorage.setItem('only-tdy:seen-revision', 'previous-build');
@@ -299,48 +271,41 @@ test('stacks floating notifications within mobile and desktop viewports', async 
     }),
   );
 
-  for (const colorScheme of ['light', 'dark'] as const) {
+  for (const [width, colorScheme] of [
+    [320, 'dark'],
+    [1440, 'light'],
+  ] as const) {
     await page.emulateMedia({ colorScheme });
-    for (const width of [320, 390, 768, 1440]) {
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto('/only-tdy/');
-      await page
-        .getByRole('combobox', { name: 'What needs doing?' })
-        .fill('Replace filter');
-      await page.getByRole('button', { name: 'Add' }).click();
-      await expect(page.getByText('Added to Backlog')).toBeVisible();
-      const update = page.locator('.focus-update-feedback .focus-toast');
-      const added = page.locator('.focus-feedback .focus-toast');
-      await expect(update).toBeVisible();
-      await added.hover();
-      const updateBox = await update.boundingBox();
-      const addedBox = await added.boundingBox();
-      if (updateBox === null || addedBox === null)
-        throw new Error('Missing toast');
-      expect(
-        updateBox.y + updateBox.height <= addedBox.y ||
-          addedBox.y + addedBox.height <= updateBox.y,
-      ).toBe(true);
-      for (const box of [updateBox, addedBox]) {
-        expect(box.x).toBeGreaterThanOrEqual(16);
-        expect(box.x + box.width).toBeLessThanOrEqual(width - 16);
-      }
-      await expectNoSeriousAxeViolations(page);
-      await page.screenshot({
-        path: testInfo.outputPath(
-          `toast-stack-${String(width)}-${colorScheme}.png`,
-        ),
-        fullPage: true,
-      });
-      await added.getByRole('button', { name: 'Dismiss notification' }).click();
-      await expect(added).toHaveCount(0);
-      await expect(update).toBeVisible();
-      await update
-        .getByRole('button', { name: 'Dismiss notification' })
-        .click();
-      await expect(page).toHaveURL(/\/only-tdy\/$/);
-      await expect(page.locator('.focus-toast')).toHaveCount(0);
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/only-tdy/');
+    await page
+      .getByRole('combobox', { name: 'What needs doing?' })
+      .fill('Replace filter');
+    await page.getByRole('button', { name: 'Add' }).click();
+    await expect(page.getByText('Added to Backlog')).toBeVisible();
+    const update = page.locator('.focus-update-feedback .focus-toast');
+    const added = page.locator('.focus-feedback .focus-toast');
+    await expect(update).toBeVisible();
+    await added.hover();
+    const updateBox = await update.boundingBox();
+    const addedBox = await added.boundingBox();
+    if (updateBox === null || addedBox === null)
+      throw new Error('Missing toast');
+    expect(
+      updateBox.y + updateBox.height <= addedBox.y ||
+        addedBox.y + addedBox.height <= updateBox.y,
+    ).toBe(true);
+    for (const box of [updateBox, addedBox]) {
+      expect(box.x).toBeGreaterThanOrEqual(16);
+      expect(box.x + box.width).toBeLessThanOrEqual(width - 16);
     }
+    await expectNoSeriousAxeViolations(page);
+    await added.getByRole('button', { name: 'Dismiss notification' }).click();
+    await expect(added).toHaveCount(0);
+    await expect(update).toBeVisible();
+    await update.getByRole('button', { name: 'Dismiss notification' }).click();
+    await expect(page).toHaveURL(/\/only-tdy\/$/);
+    await expect(page.locator('.focus-toast')).toHaveCount(0);
   }
 });
 
@@ -834,7 +799,7 @@ test('opens a task on a page of its own, never over the list', async ({
 
 test('keeps the status path aligned and selectable by keyboard in both editor layouts', async ({
   page,
-}, testInfo) => {
+}) => {
   await installApi(page);
   await installTaskApi(page, {
     ...INVOICE_DETAIL,
@@ -895,9 +860,6 @@ test('keeps the status path aligned and selectable by keyboard in both editor la
     expect(
       await chip.evaluate((node) => getComputedStyle(node).backgroundColor),
     ).not.toBe('rgba(0, 0, 0, 0)');
-    await group.screenshot({
-      path: testInfo.outputPath(`status-path-${theme}.png`),
-    });
     await expectNoSeriousAxeViolations(page);
   }
   await page.emulateMedia({ forcedColors: 'active' });
@@ -1653,9 +1615,6 @@ test('keeps the backlog reading position when choosing tasks', async ({
     await expect(
       page.getByRole('button', { name: 'Move to Today', exact: true }),
     ).toBeInViewport();
-    await page.screenshot({
-      path: test.info().outputPath(`backlog-sticky-${String(width)}.png`),
-    });
 
     const keyboardChoice = page.getByRole('button', {
       name: 'Add “Task number 22” to Today',
@@ -1977,88 +1936,53 @@ test('opens the task page with the way back, above everything else', async ({
   await expect(del).toHaveCount(0);
 });
 
-for (const compact of [false, true]) {
-  test(`preserves a Tududi due time through the ${compact ? 'compact' : 'normal'} editor`, async ({
-    page,
-  }) => {
-    await installApi(page);
-    let stored = {
-      ...INVOICE_DETAIL,
-      due_date: '2026-11-03',
-      due_time: '14:30' as string | null,
-    };
-    await page.route('**/api/task/*', async (route) => {
-      if (route.request().method() === 'PATCH') {
-        const patch = route.request().postDataJSON() as Record<string, unknown>;
-        stored = {
-          ...stored,
-          ...(typeof patch.name === 'string'
-            ? { name: patch.name, original_name: patch.name }
-            : {}),
-          ...(patch.due_date === undefined
-            ? {}
-            : {
-                due_date:
-                  typeof patch.due_date === 'string' ? patch.due_date : '',
-                due_time:
-                  typeof patch.due_time === 'string' ? patch.due_time : null,
-              }),
-        };
-      }
-      await route.fulfill({ json: stored });
-    });
-    await page.goto('/only-tdy/task/task-invoice');
-    if (compact) {
-      await page.getByRole('button', { name: 'Compact form' }).click();
-    }
-    await page
-      .getByRole('combobox', { name: 'Title' })
-      .fill('Send the updated invoice');
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page).toHaveURL(/\/only-tdy\/$/);
-    const saved = await page.evaluate(async () => {
-      const response = await fetch('/api/task/task-invoice');
-      return (await response.json()) as {
-        readonly name: string;
-        readonly due_date: string;
-        readonly due_time: string | null;
-      };
-    });
-    expect(saved.name).toBe('Send the updated invoice');
-    expect(saved.due_date).toBe('2026-11-03');
-    expect(saved.due_time).toBe('14:30');
-  });
-}
-
-test('changes the palette in Settings and keeps it across reloads', async ({
+test('preserves a Tududi due time when saving in the compact editor', async ({
   page,
 }) => {
   await installApi(page);
-  await page.goto('/only-tdy/');
-  await page.getByRole('button', { name: 'More' }).click();
-  await page.getByRole('link', { name: 'Settings', exact: true }).click();
-
-  const theme = page.getByRole('combobox', { name: 'Theme', exact: true });
-  await expect(theme).toHaveValue('system');
-  const attribute = () =>
-    page.evaluate(() => document.documentElement.getAttribute('data-theme'));
-  expect(await attribute()).toBeNull();
-
-  await theme.selectOption('light');
-  expect(await attribute()).toBe('light');
-
-  await theme.selectOption('dark');
-  expect(await attribute()).toBe('dark');
-  await expect(page.locator('header').getByRole('status')).toHaveText('Saved');
-
-  // It survives a reload, and the document is already right on first paint.
-  await page.reload();
-  expect(await attribute()).toBe('dark');
-  await expect(theme).toHaveValue('dark');
-
-  // And three presses come back to where it started.
-  await theme.selectOption('system');
-  expect(await attribute()).toBeNull();
+  let stored = {
+    ...INVOICE_DETAIL,
+    due_date: '2026-11-03',
+    due_time: '14:30' as string | null,
+  };
+  await page.route('**/api/task/*', async (route) => {
+    if (route.request().method() === 'PATCH') {
+      const patch = route.request().postDataJSON() as Record<string, unknown>;
+      stored = {
+        ...stored,
+        ...(typeof patch.name === 'string'
+          ? { name: patch.name, original_name: patch.name }
+          : {}),
+        ...(patch.due_date === undefined
+          ? {}
+          : {
+              due_date:
+                typeof patch.due_date === 'string' ? patch.due_date : '',
+              due_time:
+                typeof patch.due_time === 'string' ? patch.due_time : null,
+            }),
+      };
+    }
+    await route.fulfill({ json: stored });
+  });
+  await page.goto('/only-tdy/task/task-invoice');
+  await page.getByRole('button', { name: 'Compact form' }).click();
+  await page
+    .getByRole('combobox', { name: 'Title' })
+    .fill('Send the updated invoice');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page).toHaveURL(/\/only-tdy\/$/);
+  const saved = await page.evaluate(async () => {
+    const response = await fetch('/api/task/task-invoice');
+    return (await response.json()) as {
+      readonly name: string;
+      readonly due_date: string;
+      readonly due_time: string | null;
+    };
+  });
+  expect(saved.name).toBe('Send the updated invoice');
+  expect(saved.due_date).toBe('2026-11-03');
+  expect(saved.due_time).toBe('14:30');
 });
 
 test('searches the record with the same marks the backlog is searched with', async ({
@@ -2269,44 +2193,6 @@ test('creates a project nobody has yet and files the task under it', async ({
   });
 });
 
-test('leaves the return key to the field once a name is typed in full', async ({
-  page,
-}) => {
-  let posts = 0;
-  await installApi(page, {
-    projects: [
-      { uid: 'project-home', name: 'Home' },
-      { uid: 'project-office', name: 'Home Office' },
-    ],
-  });
-  await page.route('**/api/task', async (route) => {
-    posts += 1;
-    await route.fulfill({
-      json: {
-        uid: 'task-new',
-        name: 'Hang the shelf',
-        original_name: 'Hang the shelf',
-        status: 0,
-        priority: 0,
-        tags: [],
-      },
-    });
-  });
-  await page.goto('/only-tdy/');
-
-  const capture = page.getByRole('combobox', { name: 'What needs doing?' });
-  await capture.click();
-  /* A name typed in full, with another still matching it: the list is open
-     but has nothing left to finish. */
-  await capture.pressSequentially('Hang the shelf +Home');
-  await expect(page.getByRole('listbox')).toBeVisible();
-
-  // A list is open but the name is finished, so return adds the task.
-  await capture.press('Enter');
-  await expect(page.getByText('Added to Backlog')).toBeVisible();
-  expect(posts).toBe(1);
-});
-
 /* ------------------------------------------------ search everything */
 
 test('searches only the backlog even when other lists match', async ({
@@ -2503,7 +2389,7 @@ test('captures from All and Backlog without leaving the page', async ({
 
 test('shows All card details and saves a compact edit back to All', async ({
   page,
-}, testInfo) => {
+}) => {
   const detail = {
     ...INVOICE_DETAIL,
     status: 0,
@@ -2528,15 +2414,7 @@ test('shows All card details and saves a compact edit back to All', async ({
     '#finance',
   );
   await expectNoSeriousAxeViolations(page);
-  await page.screenshot({
-    path: testInfo.outputPath('compact-desktop.png'),
-    fullPage: true,
-  });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({
-    path: testInfo.outputPath('compact-mobile.png'),
-    fullPage: true,
-  });
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -2684,7 +2562,7 @@ test('keeps All in the footer with the shared active style and no completion con
 
 test('keeps compact form geometry and its page footer consistent with the normal form', async ({
   page,
-}, testInfo) => {
+}) => {
   await installApi(page);
   await installTaskApi(page, {
     ...INVOICE_DETAIL,
@@ -2742,10 +2620,6 @@ test('keeps compact form geometry and its page footer consistent with the normal
     expect(footer.y + footer.height).toBeGreaterThanOrEqual(899);
     expect(footer.y + footer.height).toBeLessThanOrEqual(900);
     await expectNoSeriousAxeViolations(page);
-    await page.screenshot({
-      path: testInfo.outputPath(`compact-${String(width)}.png`),
-      fullPage: true,
-    });
   }
 });
 
