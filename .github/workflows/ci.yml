@@ -35,6 +35,8 @@ jobs:
         run: node scripts/scan-range.mjs
       - run: pnpm install --frozen-lockfile
       - run: mise run check
+        env:
+          ONLY_TDY_PLAYWRIGHT_WORKERS: '2'
       - name: Preserve synthetic browser failure diagnostics
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

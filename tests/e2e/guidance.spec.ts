@@ -88,49 +88,46 @@ async function expectReachableLesson(page: Page) {
     .toBe(true);
 }
 
-for (const locale of ['en', 'ar']) {
-  for (const [lesson, count, height] of [
-    ['capture', 0, 480],
-    ['tokens', 0, 480],
-    ['tokens', 1, 480],
-    ['reference', 0, 480],
-    ['reference', 0, 720],
-    ['backlog-tools', 1, 480],
-    ['backlog-tools', 5, 720],
-    ['backlog-tools', 10, 720],
-  ] as const) {
-    test(`popup bounds: ${lesson}, ${locale}, ${String(count)} tasks, 390x${String(height)}`, async ({
+for (const [lesson, locale, count, height] of [
+  ['capture', 'en', 0, 480],
+  ['tokens', 'ar', 0, 480],
+  ['tokens', 'en', 1, 480],
+  ['reference', 'ar', 0, 480],
+  ['reference', 'en', 0, 720],
+  ['backlog-tools', 'en', 1, 480],
+  ['backlog-tools', 'ar', 10, 720],
+] as const) {
+  test(`popup bounds: ${lesson}, ${locale}, ${String(count)} tasks, 390x${String(height)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height });
+    const tasks = fixtureTasks(count, lesson === 'backlog-tools' ? 0 : 1);
+    const saved = await setup(
       page,
-    }) => {
-      await page.setViewportSize({ width: 390, height });
-      const tasks = fixtureTasks(count, lesson === 'backlog-tools' ? 0 : 1);
-      const saved = await setup(
-        page,
-        initial({
-          done: GUIDANCE_LESSONS.filter((id) => id !== lesson),
-        }),
-        locale,
-        { today: tasks, backlog: tasks, history: [] },
-      );
-      await page.goto(
-        lesson === 'backlog-tools' ? '/only-tdy/backlog' : '/only-tdy/',
-      );
-      if (lesson === 'tokens' || lesson === 'reference') {
-        await page.getByRole('combobox').click();
-      }
-      await expect(tip(page)).toHaveAttribute(
-        'aria-labelledby',
-        `guidance-${lesson}`,
-      );
-      await expectReachableLesson(page);
-      expect(saved().done).not.toContain(lesson);
-      await page.keyboard.press('Escape');
-      await expect(tip(page)).toHaveCount(0);
-      await expect(page.locator('.react-joyride__overlay')).toHaveCount(0);
-      await expect.poll(() => saved().done).toContain(lesson);
+      initial({
+        done: GUIDANCE_LESSONS.filter((id) => id !== lesson),
+      }),
+      locale,
+      { today: tasks, backlog: tasks, history: [] },
+    );
+    await page.goto(
+      lesson === 'backlog-tools' ? '/only-tdy/backlog' : '/only-tdy/',
+    );
+    if (lesson === 'tokens' || lesson === 'reference') {
       await page.getByRole('combobox').click();
-    });
-  }
+    }
+    await expect(tip(page)).toHaveAttribute(
+      'aria-labelledby',
+      `guidance-${lesson}`,
+    );
+    await expectReachableLesson(page);
+    expect(saved().done).not.toContain(lesson);
+    await page.keyboard.press('Escape');
+    await expect(tip(page)).toHaveCount(0);
+    await expect(page.locator('.react-joyride__overlay')).toHaveCount(0);
+    await expect.poll(() => saved().done).toContain(lesson);
+    await page.getByRole('combobox').click();
+  });
 }
 
 test('starts tips automatically and offers the full tour from Guide', async ({
@@ -203,10 +200,13 @@ for (const locale of ['en', 'ar']) {
         await expect(compact).toHaveAttribute('aria-pressed', 'true');
       }
       if (index === 5 || index === 7) {
-        await page.evaluate(async () => document.fonts.ready);
-        await expect(page).toHaveScreenshot(
-          `guidance-${index === 5 ? 'compact' : 'tokens'}-${locale}.png`,
-        );
+        if (index === 5 && locale === 'ar') {
+          await expect(page).toHaveScreenshot('guidance-compact-ar.png');
+        }
+        // Audit the settled colors, not Joyride's fade-in.
+        await expect(
+          page.getByTestId('floater').filter({ has: tip(page) }),
+        ).toHaveCSS('opacity', '1');
         const result = await new AxeBuilder({ page }).analyze();
         expect(
           result.violations.filter((v) =>

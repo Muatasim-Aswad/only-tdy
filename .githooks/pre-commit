@@ -2,4 +2,5 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 export MISE_TRUSTED_CONFIG_PATHS="$PWD/.mise.toml"
-mise run check
+git diff --cached --check
+mise exec -- gitleaks git . --staged --redact=100 --no-banner

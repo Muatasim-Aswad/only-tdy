@@ -26,6 +26,8 @@ const result = spawnSync(
     'HOME=/tmp',
     '-e',
     'PATH=/opt/only-tdy-tools:/usr/local/bin:/usr/bin:/bin',
+    '-e',
+    'ONLY_TDY_PLAYWRIGHT_WORKERS',
     '-v',
     `${process.cwd()}:/work`,
     '-v',

@@ -10,6 +10,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Project, TaskDetail, TaskEdit } from '../contracts.ts';
+import { DateTimezoneContext } from '../date-timezone.ts';
 
 import { TaskEditor, type TaskEditorProps } from './TaskEditor.tsx';
 import { currentDate, displayDate, resolveDate } from '../domain/task-dates.ts';
@@ -236,12 +237,59 @@ describe('TaskEditor', () => {
     await user.type(title(), 'Task /due:+7');
     await user.click(clickSave());
     expect(onSave).toHaveBeenCalledWith(
-      expect.objectContaining({ status: 'not_started' }),
+      expect.objectContaining({
+        title: 'Task',
+        dueDate: resolveDate('+7'),
+        status: 'not_started',
+        deferUntil: '',
+      }),
     );
     await user.click(screen.getByRole('radio', { name: 'Done' }));
     await user.click(clickSave());
     expect(onSave).toHaveBeenLastCalledWith(
       expect.objectContaining({ status: 'done' }),
+    );
+  });
+
+  it('shows a validation error and does not save a past reminder', () => {
+    vi.setSystemTime(new Date('2026-10-09T23:30:00Z'));
+    try {
+      const onSave = vi.fn<TaskEditorProps['onSave']>();
+      render(
+        <DateTimezoneContext.Provider value="Europe/Amsterdam">
+          <Harness
+            task={TASK}
+            projects={PROJECTS}
+            onSave={onSave}
+            feedback={{ kind: 'none' }}
+          />
+        </DateTimezoneContext.Provider>,
+      );
+      const reminder = screen.getByLabelText('Remind me');
+      expect(reminder).toHaveValue('');
+      fireEvent.change(reminder, { target: { value: '2026-10-10T01:00' } });
+      fireEvent.click(clickSave());
+      expect(
+        screen.getByText('Choose a reminder time in the future.'),
+      ).toBeVisible();
+      expect(onSave).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('clears the reminder and returns focus to its input', async () => {
+    const user = userEvent.setup();
+    const { onSave } = renderEditor({
+      task: { ...TASK, reminderAt: '2026-10-26T08:30:00.000Z' },
+    });
+    const reminder = screen.getByLabelText('Remind me');
+    await user.click(screen.getByRole('button', { name: 'Clear reminder' }));
+    expect(reminder).toHaveFocus();
+    expect(reminder).toHaveValue('');
+    await user.click(clickSave());
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ reminderAt: '', dueDate: TASK.dueDate }),
     );
   });
 

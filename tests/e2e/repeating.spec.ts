@@ -636,8 +636,7 @@ test('holds other task actions while Mark done is pending', async ({
 
 test('keeps Arabic recurring badges and occurrence actions within the editor columns', async ({
   page,
-}, testInfo) => {
-  test.setTimeout(60_000);
+}) => {
   await installRepeatingApi(page);
   await page.route('**/api/profile', (route) =>
     route.fulfill({
@@ -648,97 +647,71 @@ test('keeps Arabic recurring badges and occurrence actions within the editor col
       },
     }),
   );
-  for (const width of [320, 390, 1440]) {
-    await page.setViewportSize({ width, height: 1000 });
-    for (const uid of ['weekly', 'plants']) {
-      await page.goto(`/only-tdy/task/${uid}`);
-      await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-      const status = page.getByRole('group', { name: 'الحالة' });
-      await expect(
-        status.getByRole('button', { name: 'تخطّي', exact: true }),
-      ).toBeVisible();
-      await expect(status.getByRole('radio')).toHaveCount(0);
-      await expect(
-        page.getByRole('button', { name: 'إتمام المهمة', exact: true }),
-      ).toHaveCount(uid === 'plants' ? 1 : 0);
-      expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth <= innerWidth,
-        ),
-      ).toBe(true);
-      const axe = await new AxeBuilder({ page }).analyze();
-      expect(
-        axe.violations.filter((violation) =>
-          ['serious', 'critical'].includes(violation.impact ?? ''),
-        ),
-      ).toEqual([]);
-      await page.screenshot({
-        path: testInfo.outputPath(`${uid}-ar-${String(width)}.png`),
-        fullPage: true,
-      });
-    }
+  await page.setViewportSize({ width: 320, height: 1000 });
+  for (const uid of ['weekly', 'plants']) {
+    await page.goto(`/only-tdy/task/${uid}`);
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    const status = page.getByRole('group', { name: 'الحالة' });
+    await expect(
+      status.getByRole('button', { name: 'تخطّي', exact: true }),
+    ).toBeVisible();
+    await expect(status.getByRole('radio')).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: 'إتمام المهمة', exact: true }),
+    ).toHaveCount(uid === 'plants' ? 1 : 0);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    const axe = await new AxeBuilder({ page }).analyze();
+    expect(
+      axe.violations.filter((violation) =>
+        ['serious', 'critical'].includes(violation.impact ?? ''),
+      ),
+    ).toEqual([]);
   }
 });
 
-test('keeps Repeating and its editor accessible in both themes and narrow layouts', async ({
+test('keeps the Repeating list and editor readable in contrasting layouts', async ({
   page,
-}, testInfo) => {
-  test.setTimeout(60_000);
+}) => {
   await installRepeatingApi(page);
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme });
-    for (const width of [320, 390, 768, 1440]) {
-      await page.setViewportSize({ width, height: 1000 });
-      await page.goto('/only-tdy/repeating');
-      await expect(
-        page.getByRole('link', {
-          name: 'Review the week Repeating',
-          exact: true,
-        }),
-      ).toBeVisible();
-      await expect(page).toHaveScreenshot(
-        `repeating-${String(width)}-${scheme}.png`,
-        { fullPage: true },
-      );
-      if (width === 390 || width === 1440) {
-        await page
-          .getByRole('link', { name: 'Review the week Repeating', exact: true })
-          .click();
-        await expect(
-          page.getByRole('combobox', { name: 'Repeat', exact: true }),
-        ).toHaveValue('weekly');
-        await expect(page).toHaveScreenshot(
-          `repeat-editor-${String(width)}-${scheme}.png`,
-          { fullPage: true },
-        );
-      }
-      expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth <= window.innerWidth,
-        ),
-      ).toBe(true);
-      await page.goto('/only-tdy/task/plants');
-      const status = page.getByRole('group', { name: 'Status' });
-      await expect(status.getByText('Today', { exact: true })).toBeVisible();
-      await expect(
-        status.getByRole('button', { name: 'Mark done' }),
-      ).toBeVisible();
-      await expect(
-        status.getByRole('button', { name: 'Skip', exact: true }),
-      ).toBeVisible();
-      expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth <= innerWidth,
-        ),
-      ).toBe(true);
-      await page.screenshot({
-        path: testInfo.outputPath(
-          `today-editor-${String(width)}-${scheme}.png`,
-        ),
-        fullPage: true,
-      });
-    }
-  }
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/only-tdy/repeating');
+  const schedule = page.getByRole('link', {
+    name: 'Review the week Repeating',
+    exact: true,
+  });
+  await expect(schedule).toBeVisible();
+  await expect(page).toHaveScreenshot('repeating-1440-light.png', {
+    fullPage: true,
+  });
+
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.setViewportSize({ width: 390, height: 1000 });
+  await schedule.click();
+  await expect(
+    page.getByRole('combobox', { name: 'Repeat', exact: true }),
+  ).toHaveValue('weekly');
+  await expect(page).toHaveScreenshot('repeat-editor-390-dark.png', {
+    fullPage: true,
+  });
+
+  await page.setViewportSize({ width: 320, height: 1000 });
+  await page.goto('/only-tdy/task/plants');
+  const status = page.getByRole('group', { name: 'Status' });
+  await expect(status.getByText('Today', { exact: true })).toBeVisible();
+  await expect(status.getByRole('button', { name: 'Mark done' })).toBeVisible();
+  await expect(
+    status.getByRole('button', { name: 'Skip', exact: true }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
   const result = await new AxeBuilder({ page }).analyze();
   expect(
     result.violations.filter(

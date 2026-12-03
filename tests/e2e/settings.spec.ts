@@ -24,12 +24,14 @@ test.beforeEach(async ({ page }) => {
   await installApi(page);
 });
 
-test('uses the form picker for Theme and supports choosing with the pointer', async ({
+test('applies and persists a pointer-selected theme, then returns to system', async ({
   page,
 }) => {
   await page.goto('/only-tdy/settings');
   const theme = page.getByRole('combobox', { name: 'Theme', exact: true });
+  const document = page.locator('html');
   await expect(theme).toHaveValue('system');
+  await expect(document).not.toHaveAttribute('data-theme');
   for (const name of [
     'Theme',
     'Move due tasks to Today',
@@ -44,13 +46,18 @@ test('uses the form picker for Theme and supports choosing with the pointer', as
   expect(
     await theme.evaluate((node) => getComputedStyle(node).appearance),
   ).toBe('base-select');
+  await theme.selectOption('light');
+  await expect(document).toHaveAttribute('data-theme', 'light');
   await theme.click();
   await page.getByRole('option', { name: 'Dark', exact: true }).click();
   await expect(theme).toHaveValue('dark');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(document).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('header').getByRole('status')).toHaveText('Saved');
   await page.reload();
+  await expect(document).toHaveAttribute('data-theme', 'dark');
   await expect(theme).toHaveValue('dark');
+  await theme.selectOption('system');
+  await expect(document).not.toHaveAttribute('data-theme');
 });
 
 test('keeps explanations behind keyboard-accessible help and status in the header', async ({

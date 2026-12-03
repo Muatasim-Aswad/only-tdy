@@ -22,9 +22,11 @@ Before submitting, run the CI gate:
 mise run check
 ```
 
-It checks formatting, lint, types, unit tests, build, the 100 KiB initial JavaScript gzip budget, browser/visual behavior, container hardening and source/artifact exports. Hooks run the full gate on commit/push, impose no message convention, and supplement authoritative CI.
+It checks formatting, lint, types, unit tests, build, the 100 KiB initial JavaScript gzip budget, browser/visual behavior, container hardening and source/artifact exports. The commit hook checks staged whitespace and scans staged changes for secrets with redacted output. Push does not rerun the gate. While editing, run focused checks with `mise run test -- <file-filter>` or, after building, `mise run test:e2e -- <spec-filter>`. CI still requires the full gate.
 
-Full checks require Linux amd64, Git, a working Docker daemon with Buildx/Compose, GNU tar, gzip, curl and jq. CI uses Ubuntu 24.04; host Docker/system patch versions follow its maintained runner. Builds use a fresh isolated builder, normalized source context and the pinned BuildKit image. Browser checks use the same digest-pinned Playwright Ubuntu/Chromium container as CI with the pinned host Node executable; direct runs elsewhere are diagnostic and may differ.
+Full checks require Linux amd64, Git, a working Docker daemon with Buildx/Compose, GNU tar, gzip, curl and jq. CI uses Ubuntu 24.04; host Docker/system patch versions follow its maintained runner. Builds use a fresh isolated builder, normalized source context and the pinned BuildKit image. Browser checks use the same digest-pinned Playwright Ubuntu/Chromium container as CI with the pinned host Node executable. CI uses two workers across spec files and local runs default to one. Direct runs elsewhere are diagnostic and may differ.
+
+Test rules with Vitest and keep Playwright for browser behavior such as save/reload, keyboard and native controls, and responsive geometry. Use viewport and accessibility assertions for measurable layout requirements. Keep screenshot baselines for distinct visual risks, such as RTL text, forced colors, zoom and native picker styling, without repeating every state at every width and theme.
 
 Regenerate baselines with `mise run test:e2e -- --update-snapshots` and review changes. Update the browser image digest with Playwright. Formatting covers public code/config/docs and excludes ignored operational state.
 

@@ -185,7 +185,7 @@ test('offers the existing Tududi flow when password authentication is disabled',
 for (const locale of ['en', 'ar']) {
   test(`pads the filled ${locale} sign-in fields inside their edges`, async ({
     page,
-  }, testInfo) => {
+  }) => {
     await installApi(page);
     await page.route('**/api/current_user', (route) =>
       route.fulfill({ json: { user: null } }),
@@ -219,10 +219,6 @@ for (const locale of ['en', 'ar']) {
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       ).toBe(true);
-      await page.evaluate(async () => document.fonts.ready);
-      await page.screenshot({
-        path: testInfo.outputPath(`filled-login-${String(width)}.png`),
-      });
       await email.press('Tab');
       await expect(password).toBeFocused();
       await password.press('Tab');

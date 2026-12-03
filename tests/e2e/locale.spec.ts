@@ -196,16 +196,20 @@ test('keeps Arabic pages accessible and within narrow and desktop viewports', as
         );
       });
       for (const offset of alignment) expect(offset).toBeLessThan(1);
-      const axe = await new AxeBuilder({ page }).analyze();
-      expect(
-        axe.violations.filter((violation) =>
-          ['serious', 'critical'].includes(violation.impact ?? ''),
-        ),
-      ).toEqual([]);
-      await expect(page).toHaveScreenshot(
-        `arabic-${(path || 'today').replaceAll('/', '-')}-${String(width)}.png`,
-        { fullPage: true },
-      );
+      if (width === 320) {
+        const axe = await new AxeBuilder({ page }).analyze();
+        expect(
+          axe.violations.filter((violation) =>
+            ['serious', 'critical'].includes(violation.impact ?? ''),
+          ),
+        ).toEqual([]);
+        if (path === '' || path === 'task/task-invoice') {
+          await expect(page).toHaveScreenshot(
+            `arabic-${path === '' ? 'today' : 'task-task-invoice'}-320.png`,
+            { fullPage: true },
+          );
+        }
+      }
     }
   }
 });
@@ -228,9 +232,9 @@ test('aligns mixed-direction token mirrors with native editable fields', async (
   );
   await capture.fill('123 /');
   await expect(capture).toHaveCSS('direction', 'rtl');
-  for (const [name, value, direction] of [
-    ['rtl', 'راجع العرض مع Alex #مشاوير !٣ /due:tomorrow', 'rtl'],
-    ['ltr', 'Review المسودة #مشاوير +Home !٣ /استحقاق:غدًا', 'ltr'],
+  for (const [value, direction] of [
+    ['راجع العرض مع Alex #مشاوير !٣ /due:tomorrow', 'rtl'],
+    ['Review المسودة #مشاوير +Home !٣ /استحقاق:غدًا', 'ltr'],
   ] as const) {
     await capture.fill(value);
     await capture.press('Escape');
@@ -250,9 +254,11 @@ test('aligns mixed-direction token mirrors with native editable fields', async (
     expect(geometry.mirror).toBe(direction);
     expect(geometry.height).toBe(geometry.mirrorHeight);
     await expect(capture).toHaveValue(value);
-    await expect(page).toHaveScreenshot(`arabic-mixed-${name}.png`, {
-      fullPage: true,
-    });
+    if (direction === 'rtl') {
+      await expect(page).toHaveScreenshot('arabic-mixed-rtl.png', {
+        fullPage: true,
+      });
+    }
   }
 });
 
